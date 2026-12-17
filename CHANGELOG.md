@@ -1,3 +1,11 @@
+## 1.0.1 (2026-12-17)
+
+### Fixes
+- Move @Override annotation back onto SettingsActivity.onCreate.
+- Support root-mounted apps via Dialog menu fallback and APK manifest flag reader.
+
+**87 patches for 14 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.0.0 (2026-12-17)
 
 ### New Features
