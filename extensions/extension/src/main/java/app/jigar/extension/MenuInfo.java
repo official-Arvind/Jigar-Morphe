@@ -23,13 +23,80 @@ public final class MenuInfo {
         return "dev";
     }
 
+    private static volatile Bundle apkFlags;
+
     public static Bundle flags(Context context) {
+        Bundle out = new Bundle();
         try {
             ApplicationInfo info = context.getPackageManager().getApplicationInfo(
                     context.getPackageName(), PackageManager.GET_META_DATA);
-            return info.metaData != null ? info.metaData : new Bundle();
-        } catch (Exception e) {
-            return new Bundle();
+            if (info.metaData != null) out.putAll(info.metaData);
+            if (!out.getBoolean("app.jigar.menu", false)) {
+                Bundle fromApk = readApkManifestFlags(info.sourceDir);
+                if (fromApk != null) out.putAll(fromApk);
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    /**
+     * Root-mount fallback: when Morphe mounts the patched APK over the stock app, PackageManager still
+     * serves the stock AndroidManifest.xml. Inside the app's own process, sourceDir points to the mounted
+     * patched APK, so reading its binary AndroidManifest.xml recovers every applied app.jigar.menu.* flag.
+     */
+    private static Bundle readApkManifestFlags(String sourceDir) {
+        Bundle cached = apkFlags;
+        if (cached != null) return cached;
+        if (sourceDir == null || sourceDir.isEmpty()) return null;
+        Bundle parsed = new Bundle();
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(sourceDir)) {
+            java.util.zip.ZipEntry entry = zip.getEntry("AndroidManifest.xml");
+            if (entry == null) return parsed;
+            byte[] data;
+            try (java.io.InputStream in = zip.getInputStream(entry);
+                 java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream()) {
+                byte[] chunk = new byte[8192];
+                int n;
+                while ((n = in.read(chunk)) > 0) buf.write(chunk, 0, n);
+                data = buf.toByteArray();
+            }
+            extractMenuFlags(data, false, parsed);
+            extractMenuFlags(data, true, parsed);
+        } catch (Throwable error) {
+            JigarLog.note("menu flags: apk fallback failed: " + error);
+        }
+        apkFlags = parsed;
+        return parsed;
+    }
+
+    private static void extractMenuFlags(byte[] data, boolean utf16, Bundle out) {
+        final String prefix = "app.jigar.menu";
+        final int step = utf16 ? 2 : 1;
+        final int prefixBytes = prefix.length() * step;
+        for (int i = 0; i <= data.length - prefixBytes; i++) {
+            boolean match = true;
+            for (int j = 0; j < prefix.length(); j++) {
+                if (data[i + j * step] != (byte) prefix.charAt(j) || (utf16 && data[i + j * step + 1] != 0)) {
+                    match = false;
+                    break;
+                }
+            }
+            if (!match) continue;
+            StringBuilder sb = new StringBuilder(prefix);
+            int pos = i + prefixBytes;
+            while (pos + step <= data.length) {
+                int ch = data[pos] & 0xFF;
+                if (utf16 && data[pos + 1] != 0) break;
+                if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')
+                        || (ch >= '0' && ch <= '9') || ch == '.' || ch == '_') {
+                    sb.append((char) ch);
+                    pos += step;
+                } else {
+                    break;
+                }
+            }
+            out.putBoolean(sb.toString(), true);
         }
     }
 

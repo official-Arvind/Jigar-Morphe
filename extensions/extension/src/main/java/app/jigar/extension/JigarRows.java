@@ -241,13 +241,23 @@ public final class JigarRows {
     }
 
     private static void open(Context from) {
+        Activity activity = activityOf(from);
         try {
-            Activity activity = activityOf(from);
             Context context = activity != null ? activity : JigarLog.application();
             if (context == null) return;
             Intent intent = new Intent(context, MenuActivity.class);
             if (activity == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
+        } catch (android.content.ActivityNotFoundException notRegistered) {
+            if (activity != null) {
+                try {
+                    app.linkedin.extension.SettingsActivity.showAsDialog(activity);
+                    return;
+                } catch (Throwable dialogError) {
+                    JigarLog.note("menu row: dialog fallback failed: " + dialogError);
+                }
+            }
+            JigarLog.note("menu row: could not open: " + notRegistered);
         } catch (Throwable error) {
             JigarLog.note("menu row: could not open: " + error);
         }

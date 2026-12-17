@@ -50,6 +50,12 @@ public final class MenuActivity extends SettingsActivity {
                 try {
                     host.startActivity(new Intent(host, MenuActivity.class));
                     host.overridePendingTransition(0, 0);
+                } catch (android.content.ActivityNotFoundException notRegistered) {
+                    try {
+                        SettingsActivity.showAsDialog(host);
+                    } catch (Throwable dialogError) {
+                        JigarLog.note("menu: dialog fallback failed: " + dialogError);
+                    }
                 } catch (Throwable error) {
                     JigarLog.note("menu: could not open from page: " + error);
                 }

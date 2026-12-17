@@ -649,16 +649,96 @@ public class SettingsActivity extends Activity {
     // endregion
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        linkedIn = getPackageName().startsWith("com.linkedin.android");
-        // The top bar below carries the title; the window's own title bar would only repeat it.
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
-        super.onCreate(savedInstanceState);
-        ActionBar bar = getActionBar();
-        if (bar != null) bar.hide();
+    private Activity hostActivity;
+    private android.app.Dialog hostDialog;
 
-        // An app with its own theme setting (MX Player) decides dark or light from it, not from the system. Only
-        // that choice is taken: the colours stay Jigar's own, pure black in the dark, the same in every app.
+    /**
+     * Root-mount fallback: opens the exact same Jigar Morphe screen inside a full-screen Dialog attached
+     * to {@code host} when PackageManager does not know about MenuActivity.
+     */
+    public static void showAsDialog(Activity host) {
+        if (host == null || host.isFinishing()) return;
+        final SettingsActivity screen = new SettingsActivity();
+        screen.hostActivity = host;
+        screen.attachBaseContext(host);
+        final android.app.Dialog dialog = new android.app.Dialog(host, android.R.style.Theme_DeviceDefault_NoActionBar) {
+            @Override
+            public void onBackPressed() {
+                screen.onBackPressed();
+            }
+        };
+        screen.hostDialog = dialog;
+        screen.initThemeAndPages();
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(screen.buildLayout());
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            screen.styleWindow(window);
+        }
+        screen.render();
+        dialog.show();
+    }
+
+    @Override
+    public Window getWindow() {
+        return hostDialog != null ? hostDialog.getWindow() : super.getWindow();
+    }
+
+    @Override
+    public boolean isFinishing() {
+        if (hostDialog != null) return !hostDialog.isShowing() || (hostActivity != null && hostActivity.isFinishing());
+        return super.isFinishing();
+    }
+
+    @Override
+    public void finish() {
+        if (hostDialog != null) {
+            hostDialog.dismiss();
+            return;
+        }
+        super.finish();
+    }
+
+    @Override
+    public void startActivity(Intent intent) {
+        if (hostActivity != null) {
+            hostActivity.startActivity(intent);
+            return;
+        }
+        super.startActivity(intent);
+    }
+
+    @Override
+    public void startActivityForResult(Intent intent, int requestCode) {
+        if (hostActivity != null) {
+            hostActivity.startActivityForResult(intent, requestCode);
+            return;
+        }
+        super.startActivityForResult(intent, requestCode);
+    }
+
+    @Override
+    public void startIntentSenderForResult(android.content.IntentSender intent, int requestCode,
+            Intent fillInIntent, int flagsMask, int flagsValues, int extraFlags)
+            throws android.content.IntentSender.SendIntentException {
+        if (hostActivity != null) {
+            hostActivity.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags);
+            return;
+        }
+        super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags);
+    }
+
+    private void postUi(Runnable action) {
+        if (hostActivity != null) {
+            hostActivity.runOnUiThread(action);
+        } else {
+            runOnUiThread(action);
+        }
+    }
+
+    private void initThemeAndPages() {
+        linkedIn = getPackageName().startsWith("com.linkedin.android");
         boolean nightMode = HostPalette.dark(this);
         dark = nightMode;
         background = nightMode ? 0xFF000000 : 0xFFFFFFFF;
@@ -679,15 +759,29 @@ public class SettingsActivity extends Activity {
             background = 0xFF000000;
             surface = 0xFF161616;
         }
-        Window window = getWindow();
+        pages = pages();
+    }
+
+    private void styleWindow(Window window) {
+        if (window == null) return;
         window.setStatusBarColor(background);
         window.setNavigationBarColor(background);
         if (!dark) {
             window.getDecorView().setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
+    }
 
-        pages = pages();
+    protected void onCreate(Bundle savedInstanceState) {
+        // The top bar below carries the title; the window's own title bar would only repeat it.
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        super.onCreate(savedInstanceState);
+        ActionBar bar = getActionBar();
+        if (bar != null) bar.hide();
+
+        initThemeAndPages();
+        styleWindow(getWindow());
+
         setContentView(buildLayout());
         if (savedInstanceState != null) restoreScreen(savedInstanceState);
         render();
@@ -760,6 +854,8 @@ public class SettingsActivity extends Activity {
             navigate(() -> cardPage = null);
         } else if (openPage != null) {
             navigate(() -> openPage = null);
+        } else if (hostDialog != null) {
+            hostDialog.dismiss();
         } else {
             super.onBackPressed();
         }
@@ -773,7 +869,7 @@ public class SettingsActivity extends Activity {
     private Object backCallback;
 
     private void updateBackCallback() {
-        if (Build.VERSION.SDK_INT < 33) return;
+        if (hostDialog != null || Build.VERSION.SDK_INT < 33) return;
         boolean nested = searching || openPage != null || cardPage != null;
         android.window.OnBackInvokedDispatcher dispatcher = getOnBackInvokedDispatcher();
         if (nested && backCallback == null) {
@@ -1642,7 +1738,7 @@ public class SettingsActivity extends Activity {
                 app.jigar.extension.PhotosLibrary.Doctor doctor = d;
                 app.jigar.extension.PhotosLibrary.Audit audit = a;
                 app.jigar.extension.JigarLog.debug("photos library: read in " + (System.currentTimeMillis() - started) + " ms");
-                runOnUiThread(() -> {
+                postUi(() -> {
                     photosLoading = false;
                     if (doctor != null) doctorData = doctor;
                     if (audit != null) auditData = audit;
@@ -1979,7 +2075,7 @@ public class SettingsActivity extends Activity {
                         photosOpen.add(key);
                         new Thread(() -> {
                             app.jigar.extension.PhotosLibrary.thumbs(this, g.items, 100);
-                            runOnUiThread(this::refresh);
+                            postUi(this::refresh);
                         }, "jigar-photos-thumbs").start();
                     }
                     refresh();
@@ -2021,7 +2117,7 @@ public class SettingsActivity extends Activity {
         new Thread(() -> {
             int changed = app.jigar.extension.PhotosLibrary.retry(this, items);
             int started = app.jigar.extension.PhotosLibrary.lastHandedOver;
-            runOnUiThread(() -> {
+            postUi(() -> {
                 if (started > 0) {
                     toast(started + (started == 1 ? " item is" : " items are") + " uploading now (Photos' Back up now)");
                 } else {
@@ -2066,7 +2162,7 @@ public class SettingsActivity extends Activity {
             }
             int total = started;
             boolean error = failed;
-            runOnUiThread(() -> {
+            postUi(() -> {
                 toast(error && total == 0 ? "Couldn't start: " + app.jigar.extension.PhotosInternals.lastError
                         : total + (total == 1 ? " item is" : " items are") + " uploading now");
                 loadPhotos(true);
@@ -2191,7 +2287,7 @@ public class SettingsActivity extends Activity {
             for (app.jigar.extension.PhotosLibrary.Item item : visible) thumbTried.add(item.dedupKey);
             new Thread(() -> {
                 app.jigar.extension.PhotosLibrary.thumbs(this, visible, visible.size());
-                runOnUiThread(() -> {
+                postUi(() -> {
                     if (PICK.equals(cardPage)) refresh();
                 });
             }, "jigar-photos-thumbs").start();
@@ -2472,7 +2568,7 @@ public class SettingsActivity extends Activity {
         if (requestCode == REQUEST_TRASH_OLD) {
             new Thread(() -> {
                 int n = app.jigar.extension.PhotosFreeMove.oldPhoneFilesTrashed(this);
-                runOnUiThread(() -> {
+                postUi(() -> {
                     if (n > 0) toast(n + (n == 1 ? " old file" : " old files") + " moved to the phone's Trash");
                     refresh();
                 });
