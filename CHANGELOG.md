@@ -1,3 +1,10 @@
+## 1.1.1 (2026-12-17)
+
+### Fixes
+- Delegate getSystemService/getWindowManager and AlertDialog context to hostActivity in root-mount Dialog mode.
+
+**87 patches for 14 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.1.0 (2026-12-17)
 
 ### New Features
