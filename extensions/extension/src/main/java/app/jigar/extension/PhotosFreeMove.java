@@ -48,6 +48,26 @@ public final class PhotosFreeMove {
     public static final int QUEUED = 0, COPIED = 1, INDEXED = 2, UPLOADING = 3, FREE = 4, DONE = 5, FAILED = 6;
     /** Items in flight at once: bounds the copies on the phone; one Back up now and one Trash call per batch. */
     static final int BATCH = 50;
+    /** Always keep at least 1.5 GB free on internal storage so downloads never choke the phone. */
+    static final long MIN_FREE_RESERVE = 1536L * 1024L * 1024L;
+
+    /** Available bytes on internal storage (/data), or -1 if unreadable. */
+    public static long availableStorageBytes() {
+        try {
+            android.os.StatFs stat = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
+            return stat.getAvailableBytes();
+        } catch (Throwable ignored) {
+            return -1L;
+        }
+    }
+
+    /** Bytes of scratch + MediaStore headroom needed to safely stage and publish one item. */
+    static long requiredBytes(Job j) {
+        long size = Math.max(j.bytes, j.chargedBytes);
+        if (size <= 0L) size = 25L * 1024L * 1024L;
+        // Stage copy + MediaStore copy + 64 MB buffer
+        return (size * 2L) + (64L * 1024L * 1024L);
+    }
 
     private static final String[] STEP = {"Waiting", "Copied", "Indexed by Photos", "Uploading", "Free copy confirmed",
             "Done", "Stopped"};
@@ -296,6 +316,8 @@ public final class PhotosFreeMove {
 
     public static void stop() {
         stop = true;
+        Context app = JigarLog.application();
+        if (app != null) PhotosFreeMoveService.clearNotification(app);
     }
 
     public static void start(Context context) {
@@ -341,30 +363,64 @@ public final class PhotosFreeMove {
                 }
                 boolean phoneFiles = finishPhoneFiles(context);
                 if (open.isEmpty()) {
+                    PhotosFreeMoveService.updateNotification(context, phoneFiles);
                     if (!phoneFiles) return;
                     sleep(30_000L);
                     continue;
                 }
-                // Until one copy is confirmed free, only the first item moves; then BATCH at a time.
+                // Storage-aware dynamic queue: always keep MIN_FREE_RESERVE free on the phone.
+                // Until one copy is confirmed free, only 1 item that fits in available storage moves;
+                // then pull as many queued items as safely fit in the remaining storage budget (up to BATCH).
                 List<Job> active = new ArrayList<>();
-                if (!provenFree) {
-                    active.add(open.get(0));
-                } else {
-                    for (Job j : open) if (j.state > QUEUED) active.add(j);
+                for (Job j : open) if (j.state > QUEUED) active.add(j);
+
+                long avail = availableStorageBytes();
+                long budget = avail < 0 ? Long.MAX_VALUE : Math.max(0L, avail - MIN_FREE_RESERVE);
+                int maxActive = provenFree ? BATCH : 1;
+
+                if (active.size() < maxActive) {
                     for (Job j : open) {
-                        if (active.size() >= BATCH) break;
-                        if (j.state == QUEUED) active.add(j);
+                        if (active.size() >= maxActive) break;
+                        if (j.state != QUEUED) continue;
+                        long need = requiredBytes(j);
+                        if (avail < 0 || need <= budget) {
+                            active.add(j);
+                            if (avail >= 0) budget -= need;
+                        }
                     }
                 }
+
+                // If nothing is in flight and no remaining queued item fits in available storage, fail oversized ones cleanly.
+                if (active.isEmpty() && avail >= 0) {
+                    for (Job j : open) {
+                        if (j.state == QUEUED) {
+                            fail(j, "Needs " + PhotosLibrary.size(requiredBytes(j)) + " free (only "
+                                    + PhotosLibrary.size(Math.max(0L, avail - MIN_FREE_RESERVE)) + " usable above 1.5 GB reserve)");
+                        }
+                    }
+                    synchronized (LOCK) {
+                        save(context);
+                    }
+                    PhotosFreeMoveService.updateNotification(context, false);
+                    return;
+                }
+
+                PhotosFreeMoveService.updateNotification(context, true);
+
                 boolean waiting = false;
                 for (Job j : active) {
-                    if (stop) return;
+                    if (stop) {
+                        PhotosFreeMoveService.clearNotification(context);
+                        return;
+                    }
                     j.readyToTrash = false;
                     if (!advance(context, j)) waiting = true;
+                    PhotosFreeMoveService.updateNotification(context, true);
                     if (!halted.isEmpty()) {
                         synchronized (LOCK) {
                             save(context);
                         }
+                        PhotosFreeMoveService.updateNotification(context, false);
                         return;
                     }
                 }
@@ -373,6 +429,7 @@ public final class PhotosFreeMove {
                 synchronized (LOCK) {
                     save(context);
                 }
+                PhotosFreeMoveService.updateNotification(context, true);
                 if (waiting) sleep(POLL);
             }
         } catch (Throwable error) {

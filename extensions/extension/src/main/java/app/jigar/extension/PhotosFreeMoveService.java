@@ -129,7 +129,29 @@ public final class PhotosFreeMoveService extends Service {
         return null;
     }
 
+    /** Posts/updates the persistent live progress notification directly (works even under root mount). */
+    public static void updateNotification(Context context, boolean ongoing) {
+        try {
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            if (manager == null) return;
+            manager.notify(NOTIFICATION, buildNotification(context, ongoing));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void clearNotification(Context context) {
+        try {
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            if (manager != null) manager.cancel(NOTIFICATION);
+        } catch (Throwable ignored) {
+        }
+    }
+
     static Notification notification(Context context) {
+        return buildNotification(context, true);
+    }
+
+    private static Notification buildNotification(Context context, boolean ongoing) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager != null && manager.getNotificationChannel(CHANNEL) == null) {
             NotificationChannel channel = new NotificationChannel(CHANNEL, "Move to free storage",
@@ -138,30 +160,80 @@ public final class PhotosFreeMoveService extends Service {
             manager.createNotificationChannel(channel);
         }
         List<PhotosFreeMove.Job> jobs = PhotosFreeMove.snapshot(context);
-        int total = 0, done = 0, ready = 0;
+        int total = 0, done = 0, ready = 0, failed = 0, inFlight = 0;
+        long freedBytes = 0L;
+        PhotosFreeMove.Job current = null;
         for (PhotosFreeMove.Job j : jobs) {
-            if (j.state == PhotosFreeMove.FAILED) continue;
+            if (j.state == PhotosFreeMove.FAILED) {
+                failed++;
+                continue;
+            }
             total++;
-            if (!PhotosFreeMove.open(j)) done++;
-            else if (j.state == PhotosFreeMove.DONE) ready++;
+            if (!PhotosFreeMove.open(j)) {
+                done++;
+                freedBytes += j.chargedBytes;
+            } else if (j.state == PhotosFreeMove.DONE) {
+                ready++;
+            } else if (j.state > PhotosFreeMove.QUEUED) {
+                inFlight++;
+                if (current == null) current = j;
+            } else if (current == null) {
+                current = j;
+            }
         }
-        String title = ready > 0 ? ready + (ready == 1 ? " photo" : " photos") + " ready \u2014 tap to finish"
-                : "Moving " + (total - done) + (total - done == 1 ? " item" : " items") + " to free storage";
-        String text = ready > 0 ? "Android moves the old phone files to its Trash only while Photos is open"
-                : done + " of " + total + " done \u00b7 waits for Google between steps";
+        long avail = PhotosFreeMove.availableStorageBytes();
+        String freeStr = avail >= 0 ? PhotosLibrary.size(avail) + " free" : "";
+        String halted = PhotosFreeMove.halted(context);
+
+        String title;
+        String text;
+        boolean showProgress = ongoing && total > 0 && done < total && halted.isEmpty();
+
+        if (!halted.isEmpty()) {
+            title = "Move to free storage stopped";
+            text = halted;
+        } else if (!ongoing && ready == 0) {
+            title = done > 0 ? "Moved " + done + (done == 1 ? " item" : " items") + " to free storage"
+                    : "Move to free storage finished";
+            text = (freedBytes > 0 ? PhotosLibrary.size(freedBytes) + " freed" : "No items moved")
+                    + (failed > 0 ? " \u00b7 " + failed + " skipped" : "")
+                    + (freeStr.isEmpty() ? "" : " \u00b7 " + freeStr);
+        } else if (ready > 0 && inFlight == 0) {
+            title = ready + (ready == 1 ? " photo" : " photos") + " ready \u2014 tap to finish";
+            text = "Open Photos to move old phone files to Trash"
+                    + (freeStr.isEmpty() ? "" : " \u00b7 " + freeStr);
+        } else {
+            int remaining = Math.max(0, total - done);
+            title = "Moving to free storage (" + done + "/" + total + ")";
+            String stepInfo = current != null
+                    ? PhotosFreeMove.step(current) + (current.name != null ? ": " + current.name : "")
+                    : remaining + " remaining";
+            text = stepInfo + (inFlight > 1 ? " (+" + (inFlight - 1) + " active)" : "")
+                    + (freeStr.isEmpty() ? "" : " \u00b7 " + freeStr);
+        }
+
+        // Under root mount MenuActivity is not in PackageManager; fall back to Photos' launcher intent.
         Intent open = new Intent(context, MenuActivity.class).putExtra(OPEN_PAGE, "free")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        if (context.getPackageManager().resolveActivity(open, 0) == null) {
+            Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+            if (launch != null) open = launch;
+        }
         PendingIntent tap = PendingIntent.getActivity(context, 0, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(context, CHANNEL)
-                .setSmallIcon(android.R.drawable.stat_sys_upload)
+        Notification.Builder builder = new Notification.Builder(context, CHANNEL)
+                .setSmallIcon(ongoing ? android.R.drawable.stat_sys_upload : android.R.drawable.stat_sys_upload_done)
                 .setContentTitle(title)
                 .setContentText(text)
-                .setProgress(Math.max(total, 1), done, false)
-                .setOngoing(true)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setOngoing(ongoing && halted.isEmpty())
                 .setOnlyAlertOnce(true)
-                .setContentIntent(tap)
-                .build();
+                .setAutoCancel(!ongoing)
+                .setContentIntent(tap);
+        if (showProgress) {
+            builder.setProgress(Math.max(total, 1), done, inFlight == 0 && done == 0);
+        }
+        return builder.build();
     }
 
     /** Persisted periodic job: starts the work again after Android or the maker stopped it, or after a reboot. */
