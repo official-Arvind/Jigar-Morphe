@@ -43,7 +43,7 @@ public final class PhotosFreeMove {
     public static final String FOLDER = "Pictures/Jigar free copies";
     /** On (default): a photo that was on the phone stays on it, as the free copy, in its old folder under its old name. */
     public static final String KEEP = "photos_free_keep";
-    private static final long INDEX_WAIT = 3 * 60_000L, SETTLE = 2 * 60_000L, UPLOAD_WAIT = 6 * 3600_000L, POLL = 5_000L;
+    private static final long INDEX_WAIT = 3 * 60_000L, SETTLE = 60_000L, UPLOAD_WAIT = 6 * 3600_000L, POLL = 5_000L;
 
     public static final int QUEUED = 0, COPIED = 1, INDEXED = 2, UPLOADING = 3, FREE = 4, DONE = 5, FAILED = 6;
     /** Items in flight at once: bounds the copies on the phone; one Back up now and one Trash call per batch. */
@@ -117,6 +117,8 @@ public final class PhotosFreeMove {
         public String note = "";
         /** This pass: free copy re-checked, old Google copy goes to Trash in the batch call. */
         transient boolean readyToTrash;
+        /** Live bytes downloaded/copied so far for notification progress. */
+        public transient volatile long copiedBytes;
 
         JSONObject json() throws Exception {
             return new JSONObject().put("account", account).put("dedupKey", dedupKey).put("name", name)
@@ -320,6 +322,30 @@ public final class PhotosFreeMove {
         if (app != null) PhotosFreeMoveService.clearNotification(app);
     }
 
+    /** Stops the worker and clears all unfinished queued/in-flight jobs, removing any unuploaded temp copies. */
+    public static void cancelAll(Context context) {
+        stop = true;
+        Context app = context.getApplicationContext();
+        synchronized (LOCK) {
+            load(app);
+            halted = "";
+            List<Job> keep = new ArrayList<>();
+            for (Job j : jobs) {
+                if (j.state == DONE) {
+                    keep.add(j);
+                } else {
+                    if (j.copyUri != null && j.state < FREE) {
+                        deleteCopy(app, j);
+                    }
+                }
+            }
+            jobs = keep;
+            save(app);
+        }
+        PhotosFreeMoveService.cancel(app);
+        PhotosFreeMoveService.clearNotification(app);
+    }
+
     public static void start(Context context) {
         if (!relocated && !running()) {
             relocated = true;
@@ -337,6 +363,7 @@ public final class PhotosFreeMove {
             for (Job j : jobs) if (open(j)) work = true;
             if (!work) return;
             stop = false;
+            PhotosFreeMoveService.ensureStopReceiver(app);
             worker = new Thread(() -> loop(app), "jigar-photos-free-move");
             worker.start();
         }
@@ -480,7 +507,27 @@ public final class PhotosFreeMove {
                 case INDEXED:
                     return false; // uploadBatch starts Photos' Back up now for the whole batch
                 case UPLOADING: {
+                    if (j.copyKey == null || j.copyKey.startsWith("fake:")) {
+                        String realKey = indexedKey(context, j);
+                        if (realKey != null) {
+                            j.copyKey = realKey;
+                            PhotosInternals.backUpNow(context, j.account, Collections.singletonList(realKey));
+                        } else {
+                            if (now - j.since > UPLOAD_WAIT) fail(j, "Not uploaded after 6 hours; check Photos' backup");
+                            return false;
+                        }
+                    }
                     long[] cloud = cloudCopy(context, j.account, j.copyKey);
+                    if (cloud == null) {
+                        String freshKey = indexedKey(context, j);
+                        if (freshKey != null && !freshKey.equals(j.copyKey)) {
+                            j.copyKey = freshKey;
+                            cloud = cloudCopy(context, j.account, j.copyKey);
+                            if (cloud == null) {
+                                PhotosInternals.backUpNow(context, j.account, Collections.singletonList(freshKey));
+                            }
+                        }
+                    }
                     if (cloud == null) {
                         if (now - j.since > UPLOAD_WAIT) fail(j, "Not uploaded after 6 hours; check Photos' backup");
                         return false;
@@ -731,6 +778,8 @@ public final class PhotosFreeMove {
         File stage = new File(context.getCacheDir(), "jigar-free-" + Math.abs(j.dedupKey.hashCode()));
         try {
             long copied = 0;
+            j.copiedBytes = 0;
+            long lastNotif = 0L;
             try (InputStream in = resolver.openInputStream(source); OutputStream out = new FileOutputStream(stage)) {
                 if (in == null) throw new IOException(j.fromCloud ? "Photos could not download the original from Google"
                         : "The original could not be opened");
@@ -739,10 +788,17 @@ public final class PhotosFreeMove {
                 while ((n = in.read(buffer)) > 0) {
                     out.write(buffer, 0, n);
                     copied += n;
+                    j.copiedBytes = copied;
+                    long t = System.currentTimeMillis();
+                    if (t - lastNotif >= 1_000L) {
+                        lastNotif = t;
+                        PhotosFreeMoveService.updateNotification(context, true);
+                    }
                     if (stop) throw new IOException("Stopped");
                 }
             }
             if (copied == 0) throw new IOException("The original is empty");
+            if (j.bytes <= 0) j.bytes = copied;
             if (!PhotosDedupBreaker.tag(stage, "jigar-free:" + j.dedupKey)) {
                 throw new IOException("This file type cannot be tagged, so Google would match the old copy");
             }
@@ -798,7 +854,8 @@ public final class PhotosFreeMove {
              Cursor c = db.rawQuery("SELECT l.dedup_key FROM local_media l JOIN media m ON m.dedup_key = l.dedup_key "
                              + "WHERE l.content_uri = ? OR l.content_uri LIKE ? LIMIT 1",
                      new String[]{j.copyUri, "content://media/%/" + kind + "/media/" + id})) {
-            return c.moveToFirst() ? c.getString(0) : null;
+            String k = c.moveToFirst() ? c.getString(0) : null;
+            return (k == null || k.isEmpty() || k.startsWith("fake:")) ? null : k;
         } catch (Throwable error) {
             return null;
         }

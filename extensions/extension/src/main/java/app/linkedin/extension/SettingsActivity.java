@@ -2355,26 +2355,72 @@ public class SettingsActivity extends Activity {
         int done = 0, failed = 0, open = 0;
         long freed = 0, pending = 0;
         for (app.jigar.extension.PhotosFreeMove.Job j : jobs) {
+            long sz = Math.max(j.chargedBytes, j.bytes);
             if (j.state == app.jigar.extension.PhotosFreeMove.DONE && !app.jigar.extension.PhotosFreeMove.open(j)) {
                 done++;
-                freed += j.chargedBytes;
+                freed += sz;
             } else if (j.state == app.jigar.extension.PhotosFreeMove.FAILED) {
                 failed++;
             } else {
                 open++;
-                pending += j.chargedBytes;
+                pending += sz;
             }
         }
+        long avail = app.jigar.extension.PhotosFreeMove.availableStorageBytes();
         LinearLayout summary = photosCard();
         summary.setGravity(Gravity.CENTER_HORIZONTAL);
         summary.addView(label("Moved to free storage", 14, inkMuted, false));
         summary.addView(label(app.jigar.extension.PhotosLibrary.size(freed), 36, accent, true));
-        summary.addView(label(done + " done \u00b7 " + open + " in progress (" + app.jigar.extension.PhotosLibrary.size(pending)
-                + ") \u00b7 " + failed + " stopped", 14, inkMuted, false));
+        summary.addView(label(done + " done · " + open + " in progress (" + app.jigar.extension.PhotosLibrary.size(pending)
+                + ") · " + failed + " stopped", 14, inkMuted, false));
         summary.addView(photosTrack(12, new long[]{done, open, failed}, new int[]{accent, chargedColor(), failedColor()}));
-        summary.addView(label(running ? "Working \u2014 keep Photos open; it carries on next time you open it"
-                : open > 0 ? "Paused" : "Finished", 13, inkMuted, false));
+        String statusLine = (running ? "Working — live progress in notification"
+                : open > 0 ? "Stopped / paused" : "Finished")
+                + (avail >= 0 ? " · " + app.jigar.extension.PhotosLibrary.size(avail) + " phone free" : "");
+        summary.addView(label(statusLine, 13, inkMuted, false));
+
+        // Always-visible controls at the top (never buried below hundreds of job cards).
+        List<TextView> topButtons = new ArrayList<>();
+        if (running) {
+            topButtons.add(photosButton("Stop", false, () -> {
+                app.jigar.extension.PhotosFreeMove.stop();
+                toast("Stopped");
+                content.postDelayed(this::refresh, 400);
+            }));
+        } else if (open > 0) {
+            topButtons.add(photosButton(halted.isEmpty() ? "Continue" : "Try again", true, () -> {
+                if (!halted.isEmpty()) {
+                    ask("Try again?").setMessage(tr("The last copy came back charged. Only continue after checking that "
+                            + "Unlimited backup (Pixel XL) is on and Photos was restarted."))
+                            .setPositiveButton(tr("Continue"), (d, w) -> {
+                                app.jigar.extension.PhotosFreeMove.add(this, new ArrayList<>());
+                                refresh();
+                            }).show();
+                    return;
+                }
+                app.jigar.extension.PhotosFreeMove.start(this);
+                app.jigar.extension.PhotosFreeMoveService.start(this);
+                refresh();
+            }));
+        }
+        if (open > 0) {
+            topButtons.add(photosButton("Cancel queue", false, () -> {
+                ask("Cancel remaining items?").setMessage(tr("Stops the move and clears all waiting items from the queue. "
+                        + "Anything already moved stays in Google Photos."))
+                        .setPositiveButton(tr("Cancel queue"), (d, w) -> {
+                            app.jigar.extension.PhotosFreeMove.cancelAll(this);
+                            toast("Queue cleared");
+                            refresh();
+                        }).show();
+            }));
+        }
+        if (!topButtons.isEmpty()) {
+            LinearLayout topRow = photosButtons(topButtons.toArray(new TextView[0]));
+            topRow.setPadding(0, dp(10), 0, 0);
+            summary.addView(topRow);
+        }
         content.addView(summary);
+
         if (!halted.isEmpty()) {
             LinearLayout stop = photosCard();
             stop.addView(photosTitle("Stopped", null, 0, false));
@@ -2392,57 +2438,65 @@ public class SettingsActivity extends Activity {
             content.addView(clean);
             askTrashOnce(old);
         }
-        for (app.jigar.extension.PhotosFreeMove.Job j : jobs) {
-            LinearLayout card = photosCard();
-            int tone = !app.jigar.extension.PhotosFreeMove.open(j) && j.state == app.jigar.extension.PhotosFreeMove.DONE ? accent
-                    : j.state == app.jigar.extension.PhotosFreeMove.FAILED ? failedColor() : chargedColor();
-            card.addView(photosTitle(j.name, app.jigar.extension.PhotosFreeMove.step(j), tone, true));
-            card.addView(photosMuted(app.jigar.extension.PhotosLibrary.size(j.chargedBytes) + " charged"
-                    + (j.note.isEmpty() ? "" : " \u00b7 " + j.note)));
-            content.addView(card);
-        }
-        List<TextView> buttons = new ArrayList<>();
-        if (running) {
-            buttons.add(photosButton("Pause", false, () -> {
-                app.jigar.extension.PhotosFreeMove.stop();
-                content.postDelayed(this::refresh, 600);
-            }));
-        } else if (open > 0) {
-            buttons.add(photosButton(halted.isEmpty() ? "Continue" : "Try again", true, () -> {
-                if (!halted.isEmpty()) {
-                    ask("Try again?").setMessage(tr("The last copy came back charged. Only continue after checking that "
-                            + "Unlimited backup (Pixel XL) is on and Photos was restarted."))
-                            .setPositiveButton(tr("Continue"), (d, w) -> {
-                                app.jigar.extension.PhotosFreeMove.add(this, new ArrayList<>());
-                                refresh();
-                            }).show();
-                    return;
-                }
-                app.jigar.extension.PhotosFreeMove.start(this);
-                app.jigar.extension.PhotosFreeMoveService.start(this);
-                refresh();
-            }));
-        }
+
+        // Secondary actions (Retry stopped / Clear finished) above the list too.
+        List<TextView> extraButtons = new ArrayList<>();
         if (failed > 0 && !running) {
-            buttons.add(photosButton("Retry stopped", true, () -> {
+            extraButtons.add(photosButton("Retry stopped", true, () -> {
                 int n = app.jigar.extension.PhotosFreeMove.retryStopped(this);
                 toast(n + (n == 1 ? " item" : " items") + " going again");
                 refresh();
             }));
         }
         if (done + failed > 0) {
-            buttons.add(photosButton("Clear finished", false, () -> {
+            extraButtons.add(photosButton("Clear finished", false, () -> {
                 app.jigar.extension.PhotosFreeMove.clearFinished(this);
                 refresh();
             }));
         }
-        if (!buttons.isEmpty()) {
-            LinearLayout row = photosButtons(buttons.toArray(new TextView[0]));
-            row.setPadding(dp(16), dp(10), dp(16), 0);
+        if (!extraButtons.isEmpty()) {
+            LinearLayout row = photosButtons(extraButtons.toArray(new TextView[0]));
+            row.setPadding(dp(16), dp(6), dp(16), dp(4));
             content.addView(row);
         }
-        photosFooter("Empty Trash in Photos to get the space back. Retry stopped tries the stopped items again; Clear "
-                + "finished removes done and stopped items from this list (nothing in Photos changes).", FREE,
+
+        // Show active & failed jobs first, then up to 60 remaining so large queues stay snappy.
+        List<app.jigar.extension.PhotosFreeMove.Job> ordered = new ArrayList<>();
+        for (app.jigar.extension.PhotosFreeMove.Job j : jobs) {
+            if (j.state > app.jigar.extension.PhotosFreeMove.QUEUED && j.state < app.jigar.extension.PhotosFreeMove.DONE) ordered.add(j);
+        }
+        for (app.jigar.extension.PhotosFreeMove.Job j : jobs) {
+            if (j.state == app.jigar.extension.PhotosFreeMove.FAILED) ordered.add(j);
+        }
+        for (app.jigar.extension.PhotosFreeMove.Job j : jobs) {
+            if (j.state == app.jigar.extension.PhotosFreeMove.DONE) ordered.add(j);
+        }
+        for (app.jigar.extension.PhotosFreeMove.Job j : jobs) {
+            if (j.state == app.jigar.extension.PhotosFreeMove.QUEUED) ordered.add(j);
+        }
+        int shown = 0;
+        for (app.jigar.extension.PhotosFreeMove.Job j : ordered) {
+            if (shown >= 60) break;
+            shown++;
+            LinearLayout card = photosCard();
+            int tone = !app.jigar.extension.PhotosFreeMove.open(j) && j.state == app.jigar.extension.PhotosFreeMove.DONE ? accent
+                    : j.state == app.jigar.extension.PhotosFreeMove.FAILED ? failedColor() : chargedColor();
+            String stepLabel = (j.state == app.jigar.extension.PhotosFreeMove.QUEUED && j.copiedBytes > 0)
+                    ? (j.fromCloud ? "Downloading " : "Copying ") + app.jigar.extension.PhotosLibrary.size(j.copiedBytes)
+                    : app.jigar.extension.PhotosFreeMove.step(j);
+            card.addView(photosTitle(j.name, stepLabel, tone, true));
+            long sz = Math.max(j.chargedBytes, j.bytes);
+            card.addView(photosMuted(app.jigar.extension.PhotosLibrary.size(sz) + " charged"
+                    + (j.note.isEmpty() ? "" : " · " + j.note)));
+            content.addView(card);
+        }
+        if (ordered.size() > shown) {
+            LinearLayout more = photosCard();
+            more.addView(photosMuted("+" + (ordered.size() - shown) + " more items queued"));
+            content.addView(more);
+        }
+        photosFooter("Empty Trash in Photos to get the space back. Stop pauses the queue; Cancel queue clears waiting "
+                + "items without touching anything already moved.", FREE,
                 app.jigar.extension.PhotosFreeMove.report(this));
         content.removeCallbacks(freeTick);
         if (running || open > 0) content.postDelayed(freeTick, 5000);
