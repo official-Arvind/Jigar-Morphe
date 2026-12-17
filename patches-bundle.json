@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T17:01:51",
-  "description": "## 1.0.1 (2026-12-17)\n\n### Fixes\n- Move @Override annotation back onto SettingsActivity.onCreate.\n- Support root-mounted apps via Dialog menu fallback and APK manifest flag reader.\n\n**87 patches for 14 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
-  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.0.1/patches-1.0.1.mpp",
+  "created_at": "2026-12-17T17:29:29",
+  "description": "## 1.1.0 (2026-12-17)\n\n### New Features\n- Storage-aware dynamic queue and live persistent progress notification for Move to free storage.\n\n**87 patches for 14 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
+  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.1.0/patches-1.1.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.1"
+  "version": "1.1.0"
 }

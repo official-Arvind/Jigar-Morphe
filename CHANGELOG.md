@@ -1,3 +1,10 @@
+## 1.1.0 (2026-12-17)
+
+### New Features
+- Storage-aware dynamic queue and live persistent progress notification for Move to free storage.
+
+**87 patches for 14 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.0.1 (2026-12-17)
 
 ### Fixes
