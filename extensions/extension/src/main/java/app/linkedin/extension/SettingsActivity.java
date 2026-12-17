@@ -679,9 +679,23 @@ public class SettingsActivity extends Activity {
         dialog.show();
     }
 
+    private Context uiContext() {
+        return hostActivity != null ? hostActivity : this;
+    }
+
     @Override
     public Window getWindow() {
         return hostDialog != null ? hostDialog.getWindow() : super.getWindow();
+    }
+
+    @Override
+    public android.view.WindowManager getWindowManager() {
+        return hostActivity != null ? hostActivity.getWindowManager() : super.getWindowManager();
+    }
+
+    @Override
+    public Object getSystemService(String name) {
+        return hostActivity != null ? hostActivity.getSystemService(name) : super.getSystemService(name);
     }
 
     @Override
@@ -2841,7 +2855,7 @@ public class SettingsActivity extends Activity {
 
     /** Dialog builder that already carries the screen's theme, a title and a Cancel button. */
     private AlertDialog.Builder ask(String title) {
-        return new AlertDialog.Builder(this, dialogTheme())
+        return new AlertDialog.Builder(uiContext(), dialogTheme())
                 .setTitle(tr(title))
                 .setNegativeButton(tr("Cancel"), null);
     }
