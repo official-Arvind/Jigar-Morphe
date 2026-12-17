@@ -1,3 +1,10 @@
+## 1.1.2 (2026-12-17)
+
+### Fixes
+- **Google Photos:** Resolve fake dedup keys, live download sizes, and top/notification Stop controls.
+
+**87 patches for 14 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.1.1 (2026-12-17)
 
 ### Fixes
