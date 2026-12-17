@@ -648,7 +648,6 @@ public class SettingsActivity extends Activity {
 
     // endregion
 
-    @Override
     private Activity hostActivity;
     private android.app.Dialog hostDialog;
 
@@ -772,6 +771,7 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         // The top bar below carries the title; the window's own title bar would only repeat it.
         requestWindowFeature(Window.FEATURE_NO_TITLE);
