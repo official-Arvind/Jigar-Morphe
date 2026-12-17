@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-17T16:35:07",
+  "description": "## 1.1.0 (2026-12-17)\n\n### New Features\n- Full rebrand to Jigar Morphe, strip SPDX headers, new Jigar logo & banner.\n\n**87 patches for 14 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
+  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "signature_download_url": "",
+  "version": "1.1.0"
+}
