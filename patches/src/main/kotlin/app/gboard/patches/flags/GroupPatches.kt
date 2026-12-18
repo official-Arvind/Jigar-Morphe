@@ -413,7 +413,7 @@ private const val CLIPBOARD_PLURALS = 0x7f120007L
  */
 val gboardClipboardPatch = bytecodePatch(
     name = "Clipboard history (Gboard)",
-    description = "Keeps clips up to 30 days or forever, shows up to 500 and removes trackers from copied links. " +
+    description = "Keeps clips up to 30 days or forever, shows up to 1000 and removes trackers from copied links. " +
         "Copied passwords still go after 1 hour.",
 ) {
     category("Feature")

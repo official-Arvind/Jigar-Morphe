@@ -15,12 +15,12 @@ public final class GboardClipboard {
     public static final String COUNT = "gboard_clip_count";
     public static final int STOCK = 5;
     public static final int DEFAULT = 100;
-    public static final int[] CHOICES = {5, 25, 50, 100, 250, 500};
+    public static final int[] CHOICES = {5, 25, 50, 100, 250, 500, 1000};
 
     public static int count(Context context) {
         if (context == null) return DEFAULT;
         int count = JigarPrefs.store(context).getInt(COUNT, DEFAULT);
-        return Math.max(1, Math.min(500, count));
+        return Math.max(1, Math.min(1000, count));
     }
 
     public static void setCount(Context context, int count) {

@@ -83,6 +83,20 @@ public final class GboardFlags {
 
         // Clipboard: keep more clips, for longer.
         group("gboard_clipboard", "enable_extended_clipboard_history");
+
+        // Optional QoL switches (off by default so stock behavior is untouched unless toggled on).
+        value("enable_proactive_suggestions", Boolean.FALSE);
+        value("show_proactive_suggestions", Boolean.FALSE);
+        value("enable_inline_suggestions_tooltip", Boolean.FALSE);
+        GROUPS.put("gboard_hide_proactive", new HashSet<String>(java.util.Arrays.asList(
+                "enable_proactive_suggestions", "show_proactive_suggestions", "enable_inline_suggestions_tooltip")));
+        OFF_BY_DEFAULT.add("gboard_hide_proactive");
+
+        group("gboard_clipboard_search", "enable_clipboard_search");
+        OFF_BY_DEFAULT.add("gboard_clipboard_search");
+
+        group("gboard_dev_options", "enable_developer_options", "enable_debug_settings");
+        OFF_BY_DEFAULT.add("gboard_dev_options");
     }
 
     /** Set by the settings screen when a switch changes, so a flip takes effect without a restart. */

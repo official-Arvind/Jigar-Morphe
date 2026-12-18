@@ -80,6 +80,15 @@ final class HostPages {
                 "Rounded keys, Google Sans and bigger emoji.", "gboard_look", true);
         imoToggle(context, page, "app.jigar.menu.gboardclipboard", "Clipboard history",
                 "Keep unpinned clips from 1 hour up to 30 days or forever (set it in Gboard's clipboard settings).", "gboard_clipboard", true);
+        imoToggle(context, page, "app.jigar.menu.gboardclipboard", "Clipboard search",
+                "Turns on Gboard's built-in search bar inside clipboard history (off by default).",
+                "gboard_clipboard_search", false);
+        imoToggle(context, page, "app.jigar.menu.gboardlook", "Hide proactive suggestions",
+                "Turns off unsolicited proactive suggestion prompts and tooltips in the strip (off by default).",
+                "gboard_hide_proactive", false);
+        imoToggle(context, page, "app.jigar.menu.gboardfeatures", "Developer options",
+                "Shows Gboard's hidden developer/debug settings menu when supported by your version (off by default).",
+                "gboard_dev_options", false);
         imoToggle(context, page, "app.jigar.menu.gboardclipboard", "Delete copied passwords after 1 hour",
                 "Passwords and codes copied from password managers or bank apps leave the clipboard after an hour, whatever the keep setting.",
                 app.jigar.extension.GboardClipboard.SENSITIVE, true);
