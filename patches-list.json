@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "patches": [
     {
       "name": "AMOLED black (Splitwise)",
@@ -3685,6 +3685,77 @@
               "version": "6.7.8",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Voidcaller Premium",
+      "description": "Forces PremiumManager's client-side premium check to return true. Server-side AI and cloud features may still require auth.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.voidware.voidcaller",
+          "name": "Voidcaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5E4AE3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.1.1.031226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Voidcaller menu integration",
+      "description": "Registers Voidcaller menu flags for Jigar Morphe status reporting.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.voidware.voidcaller",
+          "name": "Voidcaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5E4AE3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.1.1.031226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }

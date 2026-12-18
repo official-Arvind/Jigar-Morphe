@@ -16,7 +16,7 @@ make everyday apps work the way you want.
 [![Latest release](https://img.shields.io/github/v/release/official-Arvind/Jigar-Morphe?sort=semver&style=for-the-badge&label=release&labelColor=0d1117&color=22d3ee)](https://github.com/official-Arvind/Jigar-Morphe/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/official-Arvind/Jigar-Morphe/total?style=for-the-badge&labelColor=0d1117&color=0ea5e9)](https://github.com/official-Arvind/Jigar-Morphe/releases)
 <!-- BADGES_START -->
-[![apps](https://img.shields.io/badge/apps-15-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-89-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
+[![apps](https://img.shields.io/badge/apps-16-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-91-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
 <!-- BADGES_END -->
 [![Morphe](https://img.shields.io/badge/patches%20for-Morphe-06b6d4?style=for-the-badge&labelColor=0d1117)](https://morphe.software)
 [![Free](https://img.shields.io/badge/free-for%20everyone-22c55e?style=for-the-badge&labelColor=0d1117)](#free-for-everyone)
@@ -45,7 +45,7 @@ Every app with its highlights, the version it is built for, and which file to do
 for its features, patches and FAQ.
 
 <!-- APPS_START -->
-> **[v1.8.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**15** apps&nbsp;&nbsp;•&nbsp;&nbsp;**89** patches
+> **[v1.9.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**16** apps&nbsp;&nbsp;•&nbsp;&nbsp;**91** patches
 
 ### Featured
 
@@ -80,6 +80,7 @@ for its features, patches and FAQ.
 | <img src="assets/icons/net.dinglisch.android.taskerm.png" width="20" height="20" align="top" alt=""> [**Tasker**](docs/apps/tasker.md) | 💎 | 1 | `6.7.8` | **APK** | Overflow menu |
 | <img src="assets/icons/com.metalsoft.trackchecker_mobile.png" width="20" height="20" align="top" alt=""> [**TrackChecker**](docs/apps/trackchecker.md) | 🚫 | 1 | `2.30.7` | **APK** | Overflow menu |
 | <img src="assets/icons/com.truecaller.png" width="20" height="20" align="top" alt=""> [**Truecaller**](docs/apps/truecaller.md) | 💎 📵 🔑 | 6 | `26.46.7` | **APKM** | Profile menu · Settings |
+| <img src="assets/icons/com.voidware.voidcaller.png" width="20" height="20" align="top" alt=""> [**Voidcaller**](docs/apps/voidcaller.md) | 💎 | 2 | `3.1.1.031226` | **APKM** | Settings · Premium |
 
 ### For any app
 

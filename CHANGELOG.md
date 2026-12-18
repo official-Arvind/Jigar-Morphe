@@ -1,3 +1,13 @@
+## 1.9.0 (2026-12-18)
+
+### New Features
+- **Voidcaller:** Add Voidcaller (com.voidware.voidcaller) premium patch scaffolding.
+
+### Fixes
+- **Voidcaller:** Deduplicate patch, fingerprint PremiumManager check, and fix MenuInfo row.
+
+**91 patches for 16 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.8.0 (2026-12-18)
 
 ### New Features
