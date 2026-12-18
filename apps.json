@@ -153,6 +153,15 @@
       "menu": "HUD gear · App shortcut",
       "highlights": "♟️ ⚡ 🎨",
       "blurb": "Live customizable Stockfish HUD with MultiPV arrows & eval bar"
+    },
+    "com.voidware.voidcaller": {
+      "name": "Voidcaller",
+      "slug": "voidcaller",
+      "category": "Calls & messaging",
+      "file": "APKM",
+      "menu": "Settings · Premium",
+      "highlights": "💎",
+      "blurb": "Client-side Premium flag bypass and auto-restore guard (server-side AI/cloud features may still require auth)"
     }
   }
 }

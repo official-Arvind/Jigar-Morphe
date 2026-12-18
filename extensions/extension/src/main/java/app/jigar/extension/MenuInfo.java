@@ -129,7 +129,8 @@ public final class MenuInfo {
             rows.add(new String[]{"Plain caller announcement (Truecaller)", flag(flags, "app.jigar.menu.plainannounce")});
             rows.add(new String[]{"GmsCore support (Truecaller)", flag(flags, "app.jigar.menu.gmscore")});
         } else if (pkg.startsWith("com.chess")) {
-            rows.add(new String[]{"Live Stockfish HUD (Chess)", flag(flags, "app.jigar.menu.chessstockfish")});
+                        rows.add(new String[]{"Unlock Voidcaller Premium", flag(flags, "app.jigar.menu.vcpremium")});
+rows.add(new String[]{"Live Stockfish HUD (Chess)", flag(flags, "app.jigar.menu.chessstockfish")});
             rows.add(new String[]{"Bundle Stockfish 19 (Chess)", flag(flags, "app.jigar.menu.chessstockfish19")});
         } else if (pkg.startsWith("com.cricbuzz")) {
             rows.add(new String[]{"Hide ads (Cricbuzz)", flag(flags, "app.jigar.menu.hideads")});
@@ -185,7 +186,9 @@ public final class MenuInfo {
             rows.add(new String[]{"Hide Premium on Me page (IMO)", flag(flags, "app.jigar.menu.hidepremium")});
                 } else if (pkg.startsWith("net.dinglisch.android.taskerm")) {
             rows.add(new String[]{"Unlock Tasker", flag(flags, "app.jigar.menu.premium")});
-        } else if (pkg.startsWith("com.cv.docscanner")) {
+        } else if (pkg.startsWith("com.voidware.voidcaller")) {
+            rows.add(new String[]{"Enable premium features (Voidcaller)", flag(flags, "app.jigar.menu.premium")});
+} else if (pkg.startsWith("com.cv.docscanner")) {
             rows.add(new String[]{"Enable premium features (Doc Scanner)", flag(flags, "app.jigar.menu.premium")});
             rows.add(new String[]{"Hide ads (Doc Scanner)", flag(flags, "app.jigar.menu.hideads")});
             rows.add(new String[]{"Declutter", flag(flags, "app.jigar.menu.declutter")});
