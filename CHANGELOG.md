@@ -1,3 +1,11 @@
+## 1.10.2 (2026-12-18)
+
+### Fixes
+- **Voidcaller:** Drop invalid mutableClassDefBy import and defer mutation.
+- **Voidcaller:** Broaden lifetime and entitlement hooks.
+
+**92 patches for 16 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.10.1 (2026-12-18)
 
 ### Fixes

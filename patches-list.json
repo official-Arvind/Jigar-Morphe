@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "patches": [
     {
       "name": "AMOLED black (Splitwise)",
@@ -3739,7 +3739,7 @@
     },
     {
       "name": "Unlock Voidcaller Premium",
-      "description": "Forces PremiumManager's client-side premium check to return true. Server-side AI and cloud features may still require auth.",
+      "description": "Forces Voidcaller premium, lifetime, and billing entitlement checks to return active state.",
       "default": true,
       "category": null,
       "dependencies": [
