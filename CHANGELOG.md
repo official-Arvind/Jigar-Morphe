@@ -1,3 +1,10 @@
+## 1.9.1 (2026-12-18)
+
+### Fixes
+- **Voidcaller:** Add 3.2.0.151226 to supported targets.
+
+**91 patches for 16 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.9.0 (2026-12-18)
 
 ### New Features

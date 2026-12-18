@@ -45,7 +45,7 @@ Every app with its highlights, the version it is built for, and which file to do
 for its features, patches and FAQ.
 
 <!-- APPS_START -->
-> **[v1.9.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**16** apps&nbsp;&nbsp;•&nbsp;&nbsp;**91** patches
+> **[v1.9.1](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.9.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**16** apps&nbsp;&nbsp;•&nbsp;&nbsp;**91** patches
 
 ### Featured
 

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T17:01:50",
-  "description": "## 1.9.0 (2026-12-18)\n\n### New Features\n- **Voidcaller:** Add Voidcaller (com.voidware.voidcaller) premium patch scaffolding.\n\n### Fixes\n- **Voidcaller:** Deduplicate patch, fingerprint PremiumManager check, and fix MenuInfo row.\n\n**91 patches for 16 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
-  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.9.0/patches-1.9.0.mpp",
+  "created_at": "2026-12-18T17:11:47",
+  "description": "## 1.9.1 (2026-12-18)\n\n### Fixes\n- **Voidcaller:** Add 3.2.0.151226 to supported targets.\n\n**91 patches for 16 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
+  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.9.1/patches-1.9.1.mpp",
   "signature_download_url": "",
-  "version": "1.9.0"
+  "version": "1.9.1"
 }
