@@ -130,6 +130,7 @@ public final class MenuInfo {
             rows.add(new String[]{"GmsCore support (Truecaller)", flag(flags, "app.jigar.menu.gmscore")});
         } else if (pkg.startsWith("com.chess")) {
             rows.add(new String[]{"Live Stockfish HUD (Chess)", flag(flags, "app.jigar.menu.chessstockfish")});
+            rows.add(new String[]{"Bundle Stockfish 19 (Chess)", flag(flags, "app.jigar.menu.chessstockfish19")});
         } else if (pkg.startsWith("com.cricbuzz")) {
             rows.add(new String[]{"Hide ads (Cricbuzz)", flag(flags, "app.jigar.menu.hideads")});
         } else if (pkg.startsWith("com.google.android.apps.photos")) {
