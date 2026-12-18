@@ -1,3 +1,10 @@
+## 1.5.0 (2026-12-18)
+
+### New Features
+- **Gboard:** Add 1000-clip limit, clipboard search, hide proactive suggestions, and developer options toggles.
+
+**88 patches for 15 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.4.0 (2026-12-18)
 
 ### New Features
