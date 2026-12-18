@@ -4,8 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
- * Live-customizable settings for the Jigar Morphe Chess Stockfish HUD.
- * Stored per-app in SharedPreferences so changes apply immediately mid-game.
+ * Live-customizable settings for the Jigar Morphe Chess suite.
+ * Stored in SharedPreferences so every change applies immediately mid-game.
  */
 public final class ChessPrefs {
     private static final String PREF_NAME = "jigar_chess_stockfish";
@@ -31,15 +31,17 @@ public final class ChessPrefs {
     public static final String KEY_SHOW_ARROWS = "show_arrows";
     public static final String KEY_SHOW_THREAT = "show_threat_arrow";
     public static final String KEY_SHOW_EVAL_BAR = "show_eval_bar";
+    public static final String KEY_SHOW_WDL_BAR = "show_wdl_bar";
     public static final String KEY_SHOW_HUD = "show_hud";
     public static final String KEY_SHOW_BADGES = "show_arrow_badges";
+    public static final String KEY_KEEP_SCREEN_ON = "keep_screen_on";
     public static final String KEY_ARROW_STYLE = "arrow_style"; // glow, clean, classic
     public static final String KEY_ARROW_OPACITY = "arrow_opacity";
     public static final String KEY_ARROW_THICKNESS = "arrow_thickness";
     public static final String KEY_MANUAL_FLIP = "manual_flip";
     public static final String KEY_AUTO_FLIP = "auto_flip";
     public static final String KEY_ONLY_MY_TURN = "only_my_turn";
-    public static final String KEY_THEME = "hud_theme"; // obsidian, emerald, midnight
+    public static final String KEY_THEME = "hud_theme"; // classic, obsidian, amoled, midnight
     public static final String KEY_HUD_COLLAPSED = "hud_collapsed";
     public static final String KEY_HUD_Y = "hud_y";
     public static final String KEY_HUD_X = "hud_x";
@@ -112,11 +114,17 @@ public final class ChessPrefs {
     public static boolean showEvalBar(Context c) { return prefs(c).getBoolean(KEY_SHOW_EVAL_BAR, true); }
     public static void setShowEvalBar(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_SHOW_EVAL_BAR, v).apply(); }
 
+    public static boolean showWdlBar(Context c) { return prefs(c).getBoolean(KEY_SHOW_WDL_BAR, true); }
+    public static void setShowWdlBar(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_SHOW_WDL_BAR, v).apply(); }
+
     public static boolean showHud(Context c) { return prefs(c).getBoolean(KEY_SHOW_HUD, true); }
     public static void setShowHud(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_SHOW_HUD, v).apply(); }
 
     public static boolean showBadges(Context c) { return prefs(c).getBoolean(KEY_SHOW_BADGES, true); }
     public static void setShowBadges(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_SHOW_BADGES, v).apply(); }
+
+    public static boolean keepScreenOn(Context c) { return prefs(c).getBoolean(KEY_KEEP_SCREEN_ON, true); }
+    public static void setKeepScreenOn(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_KEEP_SCREEN_ON, v).apply(); }
 
     public static String arrowStyle(Context c) { return prefs(c).getString(KEY_ARROW_STYLE, "glow"); }
     public static void setArrowStyle(Context c, String v) { prefs(c).edit().putString(KEY_ARROW_STYLE, v).apply(); }
@@ -136,7 +144,7 @@ public final class ChessPrefs {
     public static boolean onlyMyTurn(Context c) { return prefs(c).getBoolean(KEY_ONLY_MY_TURN, false); }
     public static void setOnlyMyTurn(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_ONLY_MY_TURN, v).apply(); }
 
-    public static String theme(Context c) { return prefs(c).getString(KEY_THEME, "obsidian"); }
+    public static String theme(Context c) { return prefs(c).getString(KEY_THEME, "classic"); }
     public static void setTheme(Context c, String v) { prefs(c).edit().putString(KEY_THEME, v).apply(); }
 
     public static boolean hudCollapsed(Context c) { return prefs(c).getBoolean(KEY_HUD_COLLAPSED, false); }
@@ -146,6 +154,9 @@ public final class ChessPrefs {
     public static int hudY(Context c) { return prefs(c).getInt(KEY_HUD_Y, -1); }
     public static void setHudPos(Context c, int x, int y) {
         prefs(c).edit().putInt(KEY_HUD_X, x).putInt(KEY_HUD_Y, y).apply();
+    }
+    public static void resetHudPos(Context c) {
+        prefs(c).edit().putInt(KEY_HUD_X, -1).putInt(KEY_HUD_Y, -1).apply();
     }
 
     public static void applyPreset(Context c, String preset) {

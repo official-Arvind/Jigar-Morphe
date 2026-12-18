@@ -123,6 +123,20 @@ val stockfishLivePatch = bytecodePatch(
             hooked++
         }
 
+        
+        Fingerprint(
+            definingClass = "Lcom/chess/features/settings/main/SettingsFragment;",
+            name = "onViewCreated",
+            returnType = "V",
+            parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
+        ).matchOrNull()?.method?.let { method ->
+            method.addInstructions(
+                0,
+                "invoke-static/range {p1 .. p1}, $OVERLAY->injectSettingsRow(Landroid/view/View;)V",
+            )
+            hooked++
+        }
+
         check(hooked > 0) { "Chess: no ChessBoardView or Activity hooks matched this build" }
     }
 }

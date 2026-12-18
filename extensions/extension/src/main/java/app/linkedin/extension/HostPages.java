@@ -66,7 +66,11 @@ final class HostPages {
                 if (page != null) pages.add(page);
             }
         }
-        if (chess && on(context, "app.jigar.menu.chessstockfish")) pages.add(chessPage(context));
+        if (chess && on(context, "app.jigar.menu.chessstockfish")) {
+            pages.add(chessEnginePage(context));
+            pages.add(chessVisualsPage(context));
+            pages.add(chessUtilsPage(context));
+        }
         if (on(context, "app.jigar.menu.gmscore")) pages.add(signIn(truecaller));
         if (on(context, "app.jigar.menu.clone")) pages.add(clone(context));
     }
@@ -518,12 +522,12 @@ final class HostPages {
         return MenuInfo.on(context, flag);
     }
 
-    /** Chess.com: live customizable Stockfish HUD controls. */
-    private static SettingsActivity.Page chessPage(final Context context) {
+    /** Chess.com: Engine & HUD page. */
+    private static SettingsActivity.Page chessEnginePage(final Context context) {
         SettingsActivity.Page page = new SettingsActivity.Page("Stockfish HUD", IconDrawable.WRENCH);
         page.info("Active engine", () -> app.jigar.extension.ChessOverlay.statusSummary(context));
         page.toggle("Enable live Stockfish HUD",
-                "Shows MultiPV arrows, eval bar, and draggable HUD directly on the chess board.",
+                "Shows MultiPV arrows, eval bar, and draggable HUD card directly on the board.",
                 new SettingsActivity.Toggle() {
                     @Override public boolean get() { return app.jigar.extension.ChessPrefs.enabled(context); }
                     @Override public void set(boolean v) {
@@ -533,18 +537,33 @@ final class HostPages {
                 });
         page.shown("Engine backend", () -> app.jigar.extension.ChessPages.backendLabel(context),
                 () -> app.jigar.extension.ChessPages.cycleBackend(context), () -> true);
-        page.shown("MultiPV lines", () -> app.jigar.extension.ChessPrefs.multiPv(context) + " arrows",
+        page.shown("MultiPV lines", () -> app.jigar.extension.ChessPrefs.multiPv(context) + " candidate arrows",
                 () -> app.jigar.extension.ChessPages.cycleMultiPv(context), () -> true);
-        page.shown("Arrow style", () -> app.jigar.extension.ChessPrefs.arrowStyle(context),
-                () -> app.jigar.extension.ChessPages.cycleArrowStyle(context), () -> true);
-        page.shown("HUD theme", () -> app.jigar.extension.ChessPrefs.theme(context),
-                () -> app.jigar.extension.ChessPages.cycleTheme(context), () -> true);
-        page.act("Open full live customizer",
-                "Depth, Move Time, Threads, Hash, Skill Level, Elo limit, opacity, thickness & presets.",
+        page.act("Open Stockfish Studio",
+                "Full native customizer: depth, move time, threads, hash, skill, Elo & arrow controls.",
                 () -> app.jigar.extension.ChessPages.openCustomizer(context));
         page.act("Copy Termux Stockfish 19 bridge",
-                "Copies a one-line TCP bridge command to connect Stockfish 19 from Termux (root & non-root).",
+                "Copies a one-line TCP bridge command to link Stockfish 19 from Termux (root & non-root).",
                 () -> app.jigar.extension.ChessPages.copyBridgeCommand(context));
+        page.toggle("Use root exec for Termux Stockfish",
+                "Allows launching /data/data/com.termux/files/usr/bin/stockfish via su -c.",
+                new SettingsActivity.Toggle() {
+                    @Override public boolean get() { return app.jigar.extension.ChessPrefs.useRootExec(context); }
+                    @Override public void set(boolean v) {
+                        app.jigar.extension.ChessPrefs.setUseRootExec(context, v);
+                        app.jigar.extension.ChessOverlay.reconnectEngine();
+                    }
+                });
+        return page;
+    }
+
+    /** Chess.com: Visuals, theme & board ergonomics. */
+    private static SettingsActivity.Page chessVisualsPage(final Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Visuals & Board", IconDrawable.PALETTE);
+        page.shown("HUD theme", () -> app.jigar.extension.ChessPrefs.theme(context),
+                () -> app.jigar.extension.ChessPages.cycleTheme(context), () -> true);
+        page.shown("Arrow style", () -> app.jigar.extension.ChessPrefs.arrowStyle(context),
+                () -> app.jigar.extension.ChessPages.cycleArrowStyle(context), () -> true);
         page.toggle("Show MultiPV arrows", "Draws color-coded ranked candidate move arrows.",
                 new SettingsActivity.Toggle() {
                     @Override public boolean get() { return app.jigar.extension.ChessPrefs.showArrows(context); }
@@ -553,7 +572,7 @@ final class HostPages {
                         app.jigar.extension.ChessOverlay.refreshVisibility();
                     }
                 });
-        page.toggle("Show opponent threat arrow", "Draws a dashed crimson arrow for the best reply.",
+        page.toggle("Show opponent threat arrow", "Dashed crimson arrow showing the best reply.",
                 new SettingsActivity.Toggle() {
                     @Override public boolean get() { return app.jigar.extension.ChessPrefs.showThreat(context); }
                     @Override public void set(boolean v) {
@@ -561,7 +580,7 @@ final class HostPages {
                         app.jigar.extension.ChessOverlay.refreshVisibility();
                     }
                 });
-        page.toggle("Show vertical eval bar", "Live animated advantage bar on the left edge of the board.",
+        page.toggle("Show vertical eval bar", "Animated advantage bar along the left board edge.",
                 new SettingsActivity.Toggle() {
                     @Override public boolean get() { return app.jigar.extension.ChessPrefs.showEvalBar(context); }
                     @Override public void set(boolean v) {
@@ -569,14 +588,64 @@ final class HostPages {
                         app.jigar.extension.ChessOverlay.refreshVisibility();
                     }
                 });
-        page.toggle("Use root exec for Termux Stockfish", "Allows running /data/data/com.termux/files/usr/bin/stockfish via su -c.",
+        page.toggle("Show WDL probability strip", "Compact win/draw/loss bar inside the HUD card.",
                 new SettingsActivity.Toggle() {
-                    @Override public boolean get() { return app.jigar.extension.ChessPrefs.useRootExec(context); }
+                    @Override public boolean get() { return app.jigar.extension.ChessPrefs.showWdlBar(context); }
                     @Override public void set(boolean v) {
-                        app.jigar.extension.ChessPrefs.setUseRootExec(context, v);
-                        app.jigar.extension.ChessOverlay.reconnectEngine();
+                        app.jigar.extension.ChessPrefs.setShowWdlBar(context, v);
+                        app.jigar.extension.ChessOverlay.refreshVisibility();
                     }
                 });
+        page.toggle("Show eval badge on best arrow", "Draws score chip near the destination square.",
+                new SettingsActivity.Toggle() {
+                    @Override public boolean get() { return app.jigar.extension.ChessPrefs.showBadges(context); }
+                    @Override public void set(boolean v) {
+                        app.jigar.extension.ChessPrefs.setShowBadges(context, v);
+                        app.jigar.extension.ChessOverlay.refreshVisibility();
+                    }
+                });
+        page.toggle("Keep screen awake", "Prevents screen timeout while a board is open.",
+                new SettingsActivity.Toggle() {
+                    @Override public boolean get() { return app.jigar.extension.ChessPrefs.keepScreenOn(context); }
+                    @Override public void set(boolean v) {
+                        app.jigar.extension.ChessPrefs.setKeepScreenOn(context, v);
+                        app.jigar.extension.ChessOverlay.refreshVisibility();
+                    }
+                });
+        page.toggle("Only analyze my turn", "Pauses engine automatically on opponent's move.",
+                new SettingsActivity.Toggle() {
+                    @Override public boolean get() { return app.jigar.extension.ChessPrefs.onlyMyTurn(context); }
+                    @Override public void set(boolean v) {
+                        app.jigar.extension.ChessPrefs.setOnlyMyTurn(context, v);
+                        app.jigar.extension.ChessOverlay.triggerReanalyze();
+                    }
+                });
+        page.toggle("Manual board flip", "Inverts arrow & eval bar orientation.",
+                new SettingsActivity.Toggle() {
+                    @Override public boolean get() { return app.jigar.extension.ChessPrefs.manualFlip(context); }
+                    @Override public void set(boolean v) {
+                        app.jigar.extension.ChessPrefs.setManualFlip(context, v);
+                        app.jigar.extension.ChessOverlay.refreshVisibility();
+                    }
+                });
+        return page;
+    }
+
+    /** Chess.com: Presets & quick utilities. */
+    private static SettingsActivity.Page chessUtilsPage(final Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Utilities & Presets", IconDrawable.STAR);
+        page.act("Copy current FEN", "Copies the live board position FEN string to clipboard.",
+                () -> app.jigar.extension.ChessPages.copyFen(context));
+        page.act("Preset: Bullet", "250ms move time, 1 arrow, fast response.",
+                () -> app.jigar.extension.ChessPages.applyPreset(context, "bullet", "Bullet"));
+        page.act("Preset: Rapid", "Depth 16, 3 arrows, balanced strength.",
+                () -> app.jigar.extension.ChessPages.applyPreset(context, "rapid", "Rapid"));
+        page.act("Preset: Beast", "Depth 22, 6 threads, 256 MB hash.",
+                () -> app.jigar.extension.ChessPages.applyPreset(context, "beast", "Beast"));
+        page.act("Preset: Human", "1900 Elo capped, skill 12, 3 arrows.",
+                () -> app.jigar.extension.ChessPages.applyPreset(context, "human", "Human"));
+        page.act("Reset HUD position", "Snaps the floating HUD card back to its default spot.",
+                () -> app.jigar.extension.ChessPages.resetHudPos(context));
         return page;
     }
 }
