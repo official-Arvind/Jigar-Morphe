@@ -180,7 +180,14 @@ public final class ChessUciEngine {
         }
 
         if ("auto".equals(wantMode) || "native".equals(wantMode)) {
-            // 1. Check nativeLibraryDir/libstockfish.so
+            // 1. Check app-private standalone binary (filesDir/stockfish — zero Termux needed)
+            File privateBin = new File(context.getFilesDir(), "stockfish");
+            if (privateBin.exists() && privateBin.canExecute()
+                    && connectProcess(new String[]{privateBin.getAbsolutePath()}, "SF")) {
+                connectedMode = wantMode;
+                return;
+            }
+            // 2. Check nativeLibraryDir/libstockfish.so
             String nativeDir = context.getApplicationInfo().nativeLibraryDir;
             if (nativeDir != null) {
                 File bundled = new File(nativeDir, "libstockfish.so");
@@ -238,7 +245,15 @@ public final class ChessUciEngine {
     private boolean connectProcess(String[] cmd, String tag) {
         Process p = null;
         try {
-            p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+            ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true);
+            String nativeDir = context.getApplicationInfo().nativeLibraryDir;
+            if (nativeDir != null && !nativeDir.isEmpty()) {
+                Map<String, String> env = pb.environment();
+                String prev = env.get("LD_LIBRARY_PATH");
+                String extra = nativeDir + ":/data/data/com.termux/files/usr/lib";
+                env.put("LD_LIBRARY_PATH", (prev == null || prev.isEmpty()) ? extra : (extra + ":" + prev));
+            }
+            p = pb.start();
             BufferedWriter w = new BufferedWriter(new OutputStreamWriter(p.getOutputStream(), "UTF-8"));
             BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), "UTF-8"));
             if (!handshake(w, r)) {

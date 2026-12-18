@@ -91,6 +91,14 @@ public final class ChessOverlay {
     private static boolean paused = false;
     private static ChessUciEngine.AnalysisSnapshot lastSnapshot;
     private static String lastStatus = "Ready";
+    private static String gameStartFen = "";
+    private static final java.util.List<String> gameMoves = new java.util.ArrayList<>();
+    private static String lastOpening = "";
+    private static Integer prevWhiteCp = null;
+    private static String prevBestUci = null;
+    private static boolean prevWhiteToMove = true;
+    private static String lastPlayedUci = null;
+    private static ChessMoveMeta.MoveBadge lastBadge = null;
 
     private static FrameLayout overlayRoot;
     private static ArrowView arrowView;
@@ -276,6 +284,19 @@ public final class ChessOverlay {
         }
     }
 
+    public static void copyCurrentPgn(Context c) {
+        if (gameStartFen == null || gameStartFen.isEmpty()) {
+            copyCurrentFen(c);
+            return;
+        }
+        String pgn = ChessMoveMeta.buildPgn(gameStartFen, gameMoves, lastOpening);
+        ClipboardManager cm = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("Chess PGN", pgn));
+            Toast.makeText(c, "PGN copied (" + gameMoves.size() + " plies)", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private static String extractFen(Object pos) {
         try {
             Method m = pos.getClass().getMethod("p");
@@ -302,6 +323,37 @@ public final class ChessOverlay {
                     refreshVisibility();
 
                     if (!fen.equals(lastFen)) {
+                        String previousFen = lastFen;
+                        if (previousFen == null || previousFen.isEmpty() || fen.startsWith("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR")) {
+                            gameStartFen = fen;
+                            gameMoves.clear();
+                            lastOpening = "";
+                            prevWhiteCp = null;
+                            prevBestUci = null;
+                            lastPlayedUci = null;
+                            lastBadge = null;
+                        } else {
+                            String inferred = ChessMoveMeta.inferMoveUci(previousFen, fen);
+                            if (inferred != null) {
+                                gameMoves.add(inferred);
+                                lastPlayedUci = inferred;
+                                if (lastSnapshot != null && !lastSnapshot.lines.isEmpty()) {
+                                    ChessBuiltinEngine.Line prevBest = lastSnapshot.lines.get(0);
+                                    prevWhiteToMove = ChessBoardModel.isWhiteToMove(previousFen);
+                                    prevWhiteCp = prevWhiteToMove ? prevBest.scoreCp : -prevBest.scoreCp;
+                                    prevBestUci = prevBest.uciMoves.isEmpty() ? null : prevBest.uciMoves.get(0);
+                                }
+                            } else {
+                                gameStartFen = fen;
+                                gameMoves.clear();
+                                prevWhiteCp = null;
+                                prevBestUci = null;
+                                lastPlayedUci = null;
+                            }
+                            lastBadge = null;
+                        }
+                        String op = ChessMoveMeta.lookupOpening(fen);
+                        if (op != null) lastOpening = op;
                         lastFen = fen;
                         lastSnapshot = null;
                         if (arrowView != null) arrowView.invalidate();
@@ -328,6 +380,11 @@ public final class ChessOverlay {
                 MAIN.post(new Runnable() {
                     @Override public void run() {
                         lastSnapshot = snapshot;
+                        if (prevWhiteCp != null && snapshot != null && !snapshot.lines.isEmpty() && snapshot.depth >= 8) {
+                            ChessBuiltinEngine.Line bLine = snapshot.lines.get(0);
+                            int curWhiteCp = ChessBoardModel.isWhiteToMove(snapshot.fen) ? bLine.scoreCp : -bLine.scoreCp;
+                            lastBadge = ChessMoveMeta.classifyMove(prevWhiteCp, curWhiteCp, prevWhiteToMove, lastPlayedUci, prevBestUci);
+                        }
                         if (arrowView != null) arrowView.invalidate();
                         if (evalBarView != null) evalBarView.update(snapshot);
                         if (hudCard != null) hudCard.updateFromSnapshot(snapshot, lastStatus);
@@ -758,13 +815,23 @@ public final class ChessOverlay {
             bestMoveView.setText(model != null ? model.formatUciShort(uci) : uci);
 
             int whiteCp = whiteSide ? best.scoreCp : -best.scoreCp;
-            evalPill.setText(formatScore(best, whiteSide));
-            evalPill.setTextColor(whiteCp >= 40 ? pal.accent : (whiteCp <= -40 ? pal.danger : pal.text));
+            String evalLabel = formatScore(best, whiteSide);
+            if (ChessPrefs.showMoveQuality(getContext()) && lastBadge != null) {
+                evalLabel = lastBadge.symbol + " " + evalLabel;
+                evalPill.setTextColor(lastBadge.color);
+            } else {
+                evalPill.setTextColor(whiteCp >= 40 ? pal.accent : (whiteCp <= -40 ? pal.danger : pal.text));
+            }
+            evalPill.setText(evalLabel);
 
             StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < Math.min(5, best.uciMoves.size()); i++) {
-                if (i > 0) sb.append(' ');
-                sb.append(best.uciMoves.get(i));
+            if (ChessPrefs.showOpening(getContext()) && lastOpening != null && !lastOpening.isEmpty()) {
+                sb.append(lastOpening);
+            } else {
+                for (int i = 0; i < Math.min(5, best.uciMoves.size()); i++) {
+                    if (i > 0) sb.append(' ');
+                    sb.append(best.uciMoves.get(i));
+                }
             }
             pvView.setText(sb.toString());
         }
@@ -891,6 +958,12 @@ public final class ChessOverlay {
         addSwitchRow(act, vis, pal, "Eval bar", ChessPrefs.showEvalBar(act), new BoolCb() {
             @Override public void onValue(boolean v) { ChessPrefs.setShowEvalBar(act, v); refreshVisibility(); }
         });
+        addSwitchRow(act, vis, pal, "Opening book", ChessPrefs.showOpening(act), new BoolCb() {
+            @Override public void onValue(boolean v) { ChessPrefs.setShowOpening(act, v); refreshVisibility(); }
+        });
+        addSwitchRow(act, vis, pal, "Move quality alerts", ChessPrefs.showMoveQuality(act), new BoolCb() {
+            @Override public void onValue(boolean v) { ChessPrefs.setShowMoveQuality(act, v); refreshVisibility(); }
+        });
         addSwitchRow(act, vis, pal, "Keep screen awake", ChessPrefs.keepScreenOn(act), new BoolCb() {
             @Override public void onValue(boolean v) { ChessPrefs.setKeepScreenOn(act, v); refreshVisibility(); }
         });
@@ -907,6 +980,14 @@ public final class ChessOverlay {
             @Override public void onClick(View v) { copyCurrentFen(act); }
         });
         footer.addView(fenBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView pgnBtn = footerBtn(act, "Copy PGN", pal.chip, pal.text);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        plp.leftMargin = dp(act, 6);
+        pgnBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { copyCurrentPgn(act); }
+        });
+        footer.addView(pgnBtn, plp);
 
         TextView menuBtn = footerBtn(act, "Settings", pal.chip, pal.text);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);

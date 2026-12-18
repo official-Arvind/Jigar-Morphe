@@ -34,6 +34,8 @@ public final class ChessPrefs {
     public static final String KEY_SHOW_WDL_BAR = "show_wdl_bar";
     public static final String KEY_SHOW_HUD = "show_hud";
     public static final String KEY_SHOW_BADGES = "show_arrow_badges";
+    public static final String KEY_SHOW_OPENING = "show_opening";
+    public static final String KEY_SHOW_MOVE_QUALITY = "show_move_quality";
     public static final String KEY_KEEP_SCREEN_ON = "keep_screen_on";
     public static final String KEY_ARROW_STYLE = "arrow_style"; // glow, clean, classic
     public static final String KEY_ARROW_OPACITY = "arrow_opacity";
@@ -122,6 +124,12 @@ public final class ChessPrefs {
 
     public static boolean showBadges(Context c) { return prefs(c).getBoolean(KEY_SHOW_BADGES, true); }
     public static void setShowBadges(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_SHOW_BADGES, v).apply(); }
+
+    public static boolean showOpening(Context c) { return prefs(c).getBoolean(KEY_SHOW_OPENING, true); }
+    public static void setShowOpening(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_SHOW_OPENING, v).apply(); }
+
+    public static boolean showMoveQuality(Context c) { return prefs(c).getBoolean(KEY_SHOW_MOVE_QUALITY, true); }
+    public static void setShowMoveQuality(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_SHOW_MOVE_QUALITY, v).apply(); }
 
     public static boolean keepScreenOn(Context c) { return prefs(c).getBoolean(KEY_KEEP_SCREEN_ON, true); }
     public static void setKeepScreenOn(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_KEEP_SCREEN_ON, v).apply(); }

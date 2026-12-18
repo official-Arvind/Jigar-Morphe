@@ -17,13 +17,14 @@ private val stockfishFlag = resourcePatch {
 }
 
 /**
- * Hooks both ChessBoardView implementations (v2 and legacy view) plus LiveGameV6Activity lifecycle so the
- * inbuilt Stockfish HUD receives exact FEN updates instantaneously with zero OCR or overlay permissions.
+ * Hooks both ChessBoardView implementations (v2 and legacy view across 4.10.36 & 4.10.38) plus
+ * LiveGameV6Activity / HomeActivity lifecycle and SettingsFragment so the inbuilt Stockfish HUD
+ * receives exact FEN updates instantaneously with zero OCR or overlay permissions.
  */
 @Suppress("unused")
 val stockfishLivePatch = bytecodePatch(
     name = "Live Stockfish HUD (Chess)",
-    description = "Adds a live, fully customizable Stockfish analysis HUD with MultiPV glowing arrows, eval bar, and TCP/native/built-in engine backends.",
+    description = "Inbuilt Stockfish HUD with MultiPV arrows, eval bar, opening book, move quality alerts, PGN export, and native/TCP/built-in engines.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CHESS)
@@ -58,17 +59,24 @@ val stockfishLivePatch = bytecodePatch(
             hooked++
         }
 
-        Fingerprint(
-            definingClass = "Lcom/chess/chessboard/view/ChessBoardView;",
-            name = "setPosition",
-            returnType = "V",
-            parameters = listOf("Lcom/chess/chessboard/vm/movesinput/z;"),
-        ).matchOrNull()?.method?.let { method ->
-            method.addInstructions(
-                0,
-                "invoke-static/range {p0 .. p1}, $OVERLAY->onBoardPositionV1(Landroid/view/View;Ljava/lang/Object;)V",
-            )
-            hooked++
+        // Legacy view setPosition shifted from movesinput/z (4.10.36) to movesinput/y (4.10.38).
+        val legacyPosTypes = listOf(
+            "Lcom/chess/chessboard/vm/movesinput/y;",
+            "Lcom/chess/chessboard/vm/movesinput/z;",
+        )
+        for (pt in legacyPosTypes) {
+            Fingerprint(
+                definingClass = "Lcom/chess/chessboard/view/ChessBoardView;",
+                name = "setPosition",
+                returnType = "V",
+                parameters = listOf(pt),
+            ).matchOrNull()?.method?.let { method ->
+                method.addInstructions(
+                    0,
+                    "invoke-static/range {p0 .. p1}, $OVERLAY->onBoardPositionV1(Landroid/view/View;Ljava/lang/Object;)V",
+                )
+                hooked++
+            }
         }
 
         Fingerprint(
@@ -110,12 +118,18 @@ val stockfishLivePatch = bytecodePatch(
             hooked++
         }
 
-        Fingerprint(
+        val homeWarm = Fingerprint(
             definingClass = "Lcom/chess/home/HomeActivity;",
             name = "onResume",
             returnType = "V",
             parameters = listOf(),
-        ).matchOrNull()?.method?.let { method ->
+        ).matchOrNull()?.method ?: Fingerprint(
+            definingClass = "Lcom/chess/home/HomeActivity;",
+            name = "onCreate",
+            returnType = "V",
+            parameters = listOf("Landroid/os/Bundle;"),
+        ).matchOrNull()?.method
+        homeWarm?.let { method ->
             method.addInstructions(
                 0,
                 "invoke-static/range {p0 .. p0}, $OVERLAY->ensureWarm(Landroid/app/Activity;)V",
@@ -123,7 +137,6 @@ val stockfishLivePatch = bytecodePatch(
             hooked++
         }
 
-        
         Fingerprint(
             definingClass = "Lcom/chess/features/settings/main/SettingsFragment;",
             name = "onViewCreated",

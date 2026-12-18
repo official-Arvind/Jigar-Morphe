@@ -32,6 +32,10 @@ public final class ChessPages {
         ChessOverlay.copyCurrentFen(context);
     }
 
+    public static void copyPgn(Context context) {
+        ChessOverlay.copyCurrentPgn(context);
+    }
+
     public static void resetHudPos(Context context) {
         ChessPrefs.resetHudPos(context);
         ChessOverlay.refreshVisibility();
