@@ -1,3 +1,10 @@
+## 1.3.0 (2026-12-18)
+
+### New Features
+- **Chess:** Native Chess.com UI polish, SettingsFragment Jigar row, WDL bar, Copy FEN, keep awake.
+
+**88 patches for 15 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.2.0 (2026-12-18)
 
 ### New Features
