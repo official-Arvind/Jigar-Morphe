@@ -4,7 +4,6 @@ import app.jigar.patches.universal.addMenuFlag
 import app.jigar.patches.universal.menuPatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.mutableClassDefBy
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.voidcaller.patches.shared.Constants.COMPATIBILITY_VOIDCALLER
@@ -59,6 +58,7 @@ val unlockVoidcallerPremiumPatch = bytecodePatch(
             """,
         )
 
+        val targetClasses = mutableListOf<String>()
         classDefForEach { classDef ->
             val type = classDef.type
             if (!type.startsWith("Lcom/voidware/voidcaller/")) return@classDefForEach
@@ -87,8 +87,10 @@ val unlockVoidcallerPremiumPatch = bytecodePatch(
                 matchesName && (method.returnType == "Z" || method.returnType == "V")
             }
 
-            if (!hasTargetMethod) return@classDefForEach
+            if (hasTargetMethod) targetClasses.add(type)
+        }
 
+        targetClasses.forEach { type ->
             val mutableClass = mutableClassDefBy(type)
             mutableClass.methods.forEach { method ->
                 val impl = method.implementation ?: return@forEach
