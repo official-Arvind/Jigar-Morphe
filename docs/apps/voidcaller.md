@@ -1,9 +1,26 @@
-# Voidcaller
+<!-- HEADER_START -->
+# <img src="../../assets/icons/com.voidware.voidcaller.png" width="36" height="36" align="top" alt=""> Voidcaller
 
-`com.voidware.voidcaller` · **APKM** · **Calls & messaging**
+![version](https://img.shields.io/badge/version-3.1.1.031226-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-1-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Settings%20%C2%B7%20Premium-6e7681?style=for-the-badge&labelColor=0d1117)
 
-## Highlights
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.voidware.voidcaller`&nbsp;&nbsp;•&nbsp;&nbsp;[v1.8.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.8.0)
 
-- 💎 Client-side Premium flag bypass and auto-restore revocation guard.
-- Menu integration: `Settings · Premium` (`app.jigar.menu.vcpremium`).
-- Note: Server-side AI summaries and cloud quotas (`voidcaller-vercel-api.vercel.app`) may still enforce backend entitlements.
+**🎯 Supported versions:** `3.1.1.031226`
+<!-- HEADER_END -->
+
+## Features
+
+| Feature | What you get |
+|---|---|
+| 💎 **Unlock Voidcaller Premium** | Forces `PremiumManager`'s static client-side premium check (`(Context)Z`) to return `true` for local Premium UI features. |
+| 🧩 **Menu Integration** | Registers `Unlock Voidcaller Premium` status row (`app.jigar.menu.vcpremium`) in the Jigar Morphe menu. |
+
+> Note: Server-side AI summaries and cloud quotas (`voidcaller-vercel-api.vercel.app`) may still enforce backend authentication.
+
+## Patches
+
+<!-- PATCHES_START -->
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|---|---|---|
+| **Unlock Voidcaller Premium** | Forces PremiumManager's client-side premium check to return true. Server-side AI and cloud features may still require auth. |  |
+<!-- PATCHES_END -->
