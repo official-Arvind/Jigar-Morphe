@@ -1,3 +1,10 @@
+## 1.10.5 (2026-12-18)
+
+### Fixes
+- **Voidcaller:** Add billing launch and grant fingerprints to UnlockVoidcallerPatch.
+
+**92 patches for 16 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.10.4 (2026-12-18)
 
 ### Fixes
