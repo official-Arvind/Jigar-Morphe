@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.1",
+  "version": "1.10.0",
   "patches": [
     {
       "name": "AMOLED black (Splitwise)",
@@ -445,6 +445,50 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Bypass Voidcaller Play check",
+      "description": "Spoofs getInstallerPackageName return values to com.android.vending in Voidcaller classes.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.voidware.voidcaller",
+          "name": "Voidcaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5E4AE3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.2.0.151226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.1.031226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Change package name",

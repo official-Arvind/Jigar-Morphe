@@ -1,3 +1,14 @@
+## 1.10.0 (2026-12-18)
+
+### New Features
+- **Voidcaller:** Bypass PairIP Play Store license check.
+- **Voidcaller:** Add Play check bypass patch and MenuInfo row.
+
+### Fixes
+- **Voidcaller:** Use classDefForEach/mutableClassDefBy and safe register rewrite.
+
+**92 patches for 16 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.9.1 (2026-12-18)
 
 ### Fixes
