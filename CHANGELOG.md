@@ -1,3 +1,10 @@
+## 1.4.0 (2026-12-18)
+
+### New Features
+- **Chess:** Update docs and publish clean inbuilt Stockfish HUD UI.
+
+**88 patches for 15 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.3.0 (2026-12-18)
 
 ### New Features
