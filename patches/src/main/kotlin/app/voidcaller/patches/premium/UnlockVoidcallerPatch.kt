@@ -27,6 +27,16 @@ private val noActivePurchasesRestore = Fingerprint(
     strings = listOf("No active purchases found during restore"),
 )
 
+private val premiumActivityStartBillingEmit = Fingerprint(
+    definingClass = "Lcom/voidware/voidcaller/ui/premium/PremiumActivity\$startBilling\$4\$1;",
+    returnType = "Ljava/lang/Object;",
+)
+
+private val donationActivityObserveBillingEmit = Fingerprint(
+    definingClass = "Lcom/voidware/voidcaller/ui/activities/DonationActivity\$observeBillingState\$4\$1;",
+    returnType = "Ljava/lang/Object;",
+)
+
 private val voidcallerPremiumFlag = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { it.addMenuFlag("app.jigar.menu.vcpremium") }
@@ -36,7 +46,7 @@ private val voidcallerPremiumFlag = resourcePatch {
 @Suppress("unused")
 val unlockVoidcallerPremiumPatch = bytecodePatch(
     name = "Unlock Voidcaller Premium",
-    description = "Forces Voidcaller PremiumManager checks true and blocks premium revocation without touching R8-merged lambdas.",
+    description = "Forces PremiumManager checks true, blocks revocation, and short-circuits billing emitters.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_VOIDCALLER)
@@ -56,6 +66,23 @@ val unlockVoidcallerPremiumPatch = bytecodePatch(
         noActivePurchasesRestore.methodOrNull?.let { method ->
             if (method.returnType == "V") {
                 method.addInstructions(0, "return-void")
+            }
+        }
+
+        listOf(
+            premiumActivityStartBillingEmit,
+            donationActivityObserveBillingEmit,
+        ).forEach { fp ->
+            fp.methodOrNull?.let { method ->
+                if (method.name == "emit" && method.returnType == "Ljava/lang/Object;") {
+                    method.addInstructions(
+                        0,
+                        """
+                            sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+                            return-object v0
+                        """,
+                    )
+                }
             }
         }
     }
