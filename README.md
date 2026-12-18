@@ -16,7 +16,7 @@ make everyday apps work the way you want.
 [![Latest release](https://img.shields.io/github/v/release/official-Arvind/Jigar-Morphe?sort=semver&style=for-the-badge&label=release&labelColor=0d1117&color=22d3ee)](https://github.com/official-Arvind/Jigar-Morphe/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/official-Arvind/Jigar-Morphe/total?style=for-the-badge&labelColor=0d1117&color=0ea5e9)](https://github.com/official-Arvind/Jigar-Morphe/releases)
 <!-- BADGES_START -->
-[![apps](https://img.shields.io/badge/apps-15-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-88-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
+[![apps](https://img.shields.io/badge/apps-15-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-89-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
 <!-- BADGES_END -->
 [![Morphe](https://img.shields.io/badge/patches%20for-Morphe-06b6d4?style=for-the-badge&labelColor=0d1117)](https://morphe.software)
 [![Free](https://img.shields.io/badge/free-for%20everyone-22c55e?style=for-the-badge&labelColor=0d1117)](#free-for-everyone)
@@ -45,7 +45,7 @@ Every app with its highlights, the version it is built for, and which file to do
 for its features, patches and FAQ.
 
 <!-- APPS_START -->
-> **[v1.6.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**15** apps&nbsp;&nbsp;•&nbsp;&nbsp;**88** patches
+> **[v1.7.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.7.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**15** apps&nbsp;&nbsp;•&nbsp;&nbsp;**89** patches
 
 ### Featured
 
@@ -68,7 +68,7 @@ for its features, patches and FAQ.
 | <img src="assets/icons/idm.internet.download.manager.png" width="20" height="20" align="top" alt=""> [**1DM**](docs/apps/1dm.md) | 🚫 🎨 | 3 | `20.0` | **APKM** | Navigation drawer |
 | <img src="assets/icons/com.dv.adm.png" width="20" height="20" align="top" alt=""> [**ADM**](docs/apps/adm.md) | 🚫 | 1 | `14.0.43` | **APKM** | Overflow menu |
 | <img src="assets/icons/com.openai.chatgpt.png" width="20" height="20" align="top" alt=""> [**ChatGPT**](docs/apps/chatgpt.md) | 🚫🕵️🧹 | 9 | `1.2026.342` | **APKM** | Settings |
-| <img src="assets/icons/com.chess.png" width="20" height="20" align="top" alt=""> [**Chess**](docs/apps/chess.md) | ♟️ ⚡ 🎨 | 1 | `4.10.36-googleplay` | **APKM** | HUD gear · App shortcut |
+| <img src="assets/icons/com.chess.png" width="20" height="20" align="top" alt=""> [**Chess**](docs/apps/chess.md) | ♟️ ⚡ 🎨 | 2 | `4.10.36-googleplay` | **APKM** | HUD gear · App shortcut |
 | <img src="assets/icons/com.cricbuzz.android.png" width="20" height="20" align="top" alt=""> [**Cricbuzz**](docs/apps/cricbuzz.md) | 🏏 🚫 | 1 | `16.13.00` | **APK** | More tab |
 | <img src="assets/icons/com.cv.docscanner.png" width="20" height="20" align="top" alt=""> [**Doc Scanner**](docs/apps/doc-scanner.md) | 💎 🧹 👯 🔑 | 5 | `6.9.16` | **APKM** | Side menu |
 | <img src="assets/icons/com.google.android.inputmethod.latin.png" width="20" height="20" align="top" alt=""> [**Gboard**](docs/apps/gboard.md) | ✨🎨📋 | 7 | `18.8.4.1022711984-release-arm64-v8a` | **APKM** | Jigar Morphe in the app list |

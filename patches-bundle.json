@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T09:50:27",
-  "description": "## 1.6.0 (2026-12-18)\n\n### New Features\n- **Chess:** Upgrade to 4.10.38-googleplay with opening book, move quality alerts, PGN export & standalone Stockfish backend.\n\n**88 patches for 15 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
-  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.6.0/patches-1.6.0.mpp",
+  "created_at": "2026-12-18T10:02:57",
+  "description": "## 1.7.0 (2026-12-18)\n\n### New Features\n- **Chess:** Add on-demand Bundle Stockfish 19 (arm64) patch with SHA-256 verification and offline option.\n\n**89 patches for 15 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
+  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.7.0/patches-1.7.0.mpp",
   "signature_download_url": "",
-  "version": "1.6.0"
+  "version": "1.7.0"
 }

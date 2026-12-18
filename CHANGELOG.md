@@ -1,3 +1,10 @@
+## 1.7.0 (2026-12-18)
+
+### New Features
+- **Chess:** Add on-demand Bundle Stockfish 19 (arm64) patch with SHA-256 verification and offline option.
+
+**89 patches for 15 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.6.0 (2026-12-18)
 
 ### New Features
