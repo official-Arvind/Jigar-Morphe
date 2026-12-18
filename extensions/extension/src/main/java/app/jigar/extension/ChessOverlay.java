@@ -265,9 +265,17 @@ public final class ChessOverlay {
     public static void onBoardFlipped(final View boardView, final boolean flipped) {
         MAIN.post(new Runnable() {
             @Override public void run() {
+                boolean changed = (boardFlipped != flipped);
                 boardFlipped = flipped;
+                currentBoardView = new WeakReference<>(boardView);
+                syncOverlayBounds();
                 if (arrowView != null) arrowView.invalidate();
-                if (evalBarView != null) evalBarView.invalidate();
+                if (changed && !lastFen.isEmpty()) {
+                    Activity act = currentActivity.get();
+                    if (act != null && ChessPrefs.onlyMyTurn(act)) {
+                        maybeAnalyzeCurrent(act, lastFen);
+                    }
+                }
             }
         });
     }
@@ -356,9 +364,7 @@ public final class ChessOverlay {
                         if (op != null) lastOpening = op;
                         lastFen = fen;
                         lastSnapshot = null;
-                        if (arrowView != null) arrowView.invalidate();
-                        if (hudCard != null) hudCard.updateFromSnapshot(null, "Analyzing…");
-                        if (!paused && ChessPrefs.enabled(act)) engine.analyze(fen);
+                        maybeAnalyzeCurrent(act, fen);
                     }
                 } catch (Throwable error) {
                     JigarLog.note("chess hud: dispatch failed: " + error);
@@ -403,7 +409,41 @@ public final class ChessOverlay {
     }
 
     private static boolean effectiveFlipped(Context c) {
+        String manualColor = ChessPrefs.playingColor(c);
+        if ("white".equals(manualColor)) return false;
+        if ("black".equals(manualColor)) return true;
         return ChessPrefs.manualFlip(c) ? !boardFlipped : boardFlipped;
+    }
+
+    private static boolean isMyTurn(Context c, String fen) {
+        if (fen == null || fen.isEmpty()) return true;
+        boolean whiteToMove = ChessBoardModel.isWhiteToMove(fen);
+        String manualColor = ChessPrefs.playingColor(c);
+        if ("white".equals(manualColor)) return whiteToMove;
+        if ("black".equals(manualColor)) return !whiteToMove;
+        boolean playingWhite = !effectiveFlipped(c);
+        return whiteToMove == playingWhite;
+    }
+
+    private static void maybeAnalyzeCurrent(Activity act, String fen) {
+        if (act == null || fen == null || fen.isEmpty()) return;
+        ensureEngine(act);
+        if (paused || !ChessPrefs.enabled(act)) {
+            if (engine != null) engine.stop();
+            if (arrowView != null) arrowView.invalidate();
+            if (hudCard != null) hudCard.updateFromSnapshot(lastSnapshot, paused ? "Paused" : "Off");
+            return;
+        }
+        if (ChessPrefs.onlyMyTurn(act) && !isMyTurn(act, fen)) {
+            lastSnapshot = null;
+            if (engine != null) engine.stop();
+            if (arrowView != null) arrowView.invalidate();
+            if (hudCard != null) hudCard.updateFromSnapshot(null, "Opponent's turn");
+            return;
+        }
+        if (arrowView != null) arrowView.invalidate();
+        if (hudCard != null) hudCard.updateFromSnapshot(null, "Analyzing…");
+        engine.analyze(fen);
     }
 
     private static void installViewsIfNeeded(final Activity act) {
@@ -483,7 +523,7 @@ public final class ChessOverlay {
         boolean on = ChessPrefs.enabled(act);
         overlayRoot.setVisibility(on ? View.VISIBLE : View.GONE);
         if (arrowView != null) arrowView.setVisibility(on && ChessPrefs.showArrows(act) ? View.VISIBLE : View.GONE);
-        if (evalBarView != null) evalBarView.setVisibility(on && ChessPrefs.showEvalBar(act) ? View.VISIBLE : View.GONE);
+        if (evalBarView != null) evalBarView.setVisibility(View.GONE);
         if (hudCard != null) {
             hudCard.setVisibility(on && ChessPrefs.showHud(act) ? View.VISIBLE : View.GONE);
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) hudCard.getLayoutParams();
@@ -502,7 +542,7 @@ public final class ChessOverlay {
         if (act == null) return;
         ensureEngine(act);
         refreshVisibility();
-        if (!paused && !lastFen.isEmpty() && ChessPrefs.enabled(act)) engine.analyze(lastFen);
+        if (!lastFen.isEmpty()) maybeAnalyzeCurrent(act, lastFen);
     }
 
     public static void reconnectEngine() {
@@ -511,8 +551,9 @@ public final class ChessOverlay {
     }
 
     public static String statusSummary(Context c) {
-        if (engine == null) return ChessPrefs.enabled(c) ? "Waiting for board" : "Disabled";
-        return engine.engineName() + " · " + engine.backendTag();
+        if (!ChessPrefs.enabled(c)) return "Disabled";
+        String name = engine == null ? "Stockfish 19" : engine.engineName();
+        return name + " · " + ChessPrefs.powerTierLabel(c);
     }
 
     // -------------------------------------------------------------------------
@@ -798,11 +839,24 @@ public final class ChessOverlay {
         void updateFromSnapshot(ChessUciEngine.AnalysisSnapshot snap, String status) {
             Palette pal = palette(getContext());
             if (snap == null || snap.lines.isEmpty()) {
-                metaView.setText(status == null ? "Idle" : status);
-                bestMoveView.setText("—");
-                evalPill.setText("0.00");
-                evalPill.setTextColor(pal.text);
-                pvView.setText(paused ? "Paused" : "Scanning…");
+                String st = status == null ? "Ready" : status;
+                metaView.setText(ChessPrefs.powerTierLabel(getContext()));
+                if ("Opponent's turn".equals(st)) {
+                    bestMoveView.setText("Wait");
+                    evalPill.setText("OPP");
+                    evalPill.setTextColor(pal.sub);
+                    pvView.setText("Opponent's turn");
+                } else if ("Game over".equals(st)) {
+                    bestMoveView.setText("End");
+                    evalPill.setText("#");
+                    evalPill.setTextColor(pal.sub);
+                    pvView.setText("Game over");
+                } else {
+                    bestMoveView.setText("—");
+                    evalPill.setText(paused ? "⏸" : "…");
+                    evalPill.setTextColor(pal.sub);
+                    pvView.setText(paused ? "Paused" : st);
+                }
                 return;
             }
             String nps = snap.nps >= 1000 ? (snap.nps / 1000) + "k" : String.valueOf(snap.nps);
@@ -866,35 +920,36 @@ public final class ChessOverlay {
     // -------------------------------------------------------------------------
 
     public static void showCustomizer(final Activity act) {
+        ChessPrefs.ensureOptimizedDefaults(act);
         final Palette pal = palette(act);
         final AlertDialog[] holder = new AlertDialog[1];
 
         LinearLayout outer = new LinearLayout(act);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackground(roundBg(pal.bg, pal.stroke, dp(act, 18), dp(act, 1)));
-        outer.setPadding(dp(act, 16), dp(act, 14), dp(act, 16), dp(act, 14));
+        outer.setBackground(roundBg(pal.bg, pal.stroke, dp(act, 20), dp(act, 1)));
+        outer.setPadding(dp(act, 18), dp(act, 16), dp(act, 18), dp(act, 16));
 
-        // Header with repo puzzle icon
+        // Header
         LinearLayout header = new LinearLayout(act);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(0, 0, 0, dp(act, 10));
+        header.setPadding(0, 0, 0, dp(act, 12));
 
         ImageView glyph = new ImageView(act);
         glyph.setImageDrawable(new IconDrawable(IconDrawable.EXTENSION, pal.accent));
-        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(dp(act, 24), dp(act, 24));
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(dp(act, 26), dp(act, 26));
         glp.rightMargin = dp(act, 10);
         header.addView(glyph, glp);
 
         LinearLayout tcol = new LinearLayout(act);
         tcol.setOrientation(LinearLayout.VERTICAL);
         TextView title = new TextView(act);
-        title.setText("Stockfish HUD");
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        title.setText("Stockfish 19");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(pal.text);
         tcol.addView(title);
-        TextView sub = new TextView(act);
+        final TextView sub = new TextView(act);
         sub.setText(statusSummary(act));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         sub.setTextColor(pal.sub);
@@ -903,14 +958,14 @@ public final class ChessOverlay {
 
         TextView close = new TextView(act);
         close.setText("✕");
-        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         close.setTextColor(pal.sub);
         close.setGravity(Gravity.CENTER);
         close.setBackground(roundBg(pal.chip, 0, dp(act, 15), 0));
         close.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { if (holder[0] != null) holder[0].dismiss(); }
         });
-        header.addView(close, new LinearLayout.LayoutParams(dp(act, 28), dp(act, 28)));
+        header.addView(close, new LinearLayout.LayoutParams(dp(act, 30), dp(act, 30)));
         outer.addView(header);
 
         ScrollView sv = new ScrollView(act);
@@ -919,27 +974,95 @@ public final class ChessOverlay {
         body.setOrientation(LinearLayout.VERTICAL);
         sv.addView(body);
 
-        // Engine essentials
-        LinearLayout eng = addCard(act, body, pal, "ENGINE");
-        addChipRow(act, eng, pal, new String[]{"auto", "native", "tcp", "builtin"},
-                new String[]{"Auto", "Native", "TCP", "Built-in"}, ChessPrefs.engineMode(act), new ValueCb() {
-                    @Override public void onValue(String v) { ChessPrefs.setEngineMode(act, v); reconnectEngine(); }
-                });
-        addSlider(act, eng, pal, "Depth", 1, 30, ChessPrefs.depth(act), "", new IntCb() {
-            @Override public void onValue(int v) { ChessPrefs.setDepth(act, v); triggerReanalyze(); }
-        });
-        addSlider(act, eng, pal, "MultiPV", 1, 5, ChessPrefs.multiPv(act), " lines", new IntCb() {
-            @Override public void onValue(int v) { ChessPrefs.setMultiPv(act, v); triggerReanalyze(); }
-        });
-        addSlider(act, eng, pal, "Threads", 1, 8, ChessPrefs.threads(act), "", new IntCb() {
-            @Override public void onValue(int v) { ChessPrefs.setThreads(act, v); triggerReanalyze(); }
-        });
-        addSlider(act, eng, pal, "Skill Level", 0, 20, ChessPrefs.skillLevel(act), "", new IntCb() {
-            @Override public void onValue(int v) { ChessPrefs.setSkillLevel(act, v); triggerReanalyze(); }
+        // 1. STRENGTH: 3 clean cards ONLY (Good / Best / Beast) with think time underneath
+        LinearLayout strCard = addCard(act, body, pal, "STRENGTH");
+        LinearLayout tierRow = new LinearLayout(act);
+        tierRow.setOrientation(LinearLayout.HORIZONTAL);
+        final String[] tierKeys = {"good", "best", "beast"};
+        final String[] tierNames = {"Good", "Best", "Beast"};
+        final String[] tierTimes = {"~0.4s", "~1.2s", "~2.5s"};
+        final String[] tierDepths = {"Fast", "Strong", "Max ELO"};
+        final LinearLayout[] tierViews = new LinearLayout[3];
+        final TextView[] tierTitles = new TextView[3];
+        final TextView[] tierSubs = new TextView[3];
+        String curTier = ChessPrefs.powerTier(act);
+
+        for (int i = 0; i < 3; i++) {
+            final int idx = i;
+            LinearLayout card = new LinearLayout(act);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER);
+            card.setPadding(dp(act, 8), dp(act, 10), dp(act, 8), dp(act, 10));
+
+            TextView tvName = new TextView(act);
+            tvName.setText(tierNames[i]);
+            tvName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            tvName.setTypeface(Typeface.DEFAULT_BOLD);
+            tvName.setGravity(Gravity.CENTER);
+            card.addView(tvName);
+
+            TextView tvTime = new TextView(act);
+            tvTime.setText(tierTimes[i] + " · " + tierDepths[i]);
+            tvTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+            tvTime.setGravity(Gravity.CENTER);
+            tvTime.setPadding(0, dp(act, 3), 0, 0);
+            card.addView(tvTime);
+
+            boolean sel = tierKeys[i].equals(curTier);
+            card.setBackground(roundBg(sel ? pal.accent : pal.chip, sel ? pal.accent : pal.stroke, dp(act, 12), dp(act, 1)));
+            tvName.setTextColor(sel ? pal.accentText : pal.text);
+            tvTime.setTextColor(sel ? pal.accentText : pal.sub);
+
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) clp.leftMargin = dp(act, 8);
+            tierViews[i] = card;
+            tierTitles[i] = tvName;
+            tierSubs[i] = tvTime;
+
+            card.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    ChessPrefs.applyPowerTier(act, tierKeys[idx]);
+                    for (int j = 0; j < 3; j++) {
+                        boolean on = (j == idx);
+                        tierViews[j].setBackground(roundBg(on ? pal.accent : pal.chip, on ? pal.accent : pal.stroke, dp(act, 12), dp(act, 1)));
+                        tierTitles[j].setTextColor(on ? pal.accentText : pal.text);
+                        tierSubs[j].setTextColor(on ? pal.accentText : pal.sub);
+                    }
+                    sub.setText(statusSummary(act));
+                    triggerReanalyze();
+                }
+            });
+            tierRow.addView(card, clp);
+        }
+        strCard.addView(tierRow);
+
+        // 2. GAMEPLAY: Skip opponent's turn + Playing color override
+        LinearLayout gameCard = addCard(act, body, pal, "GAMEPLAY");
+        addSwitchRow(act, gameCard, pal, "Skip opponent's turn", ChessPrefs.onlyMyTurn(act), new BoolCb() {
+            @Override public void onValue(boolean v) {
+                ChessPrefs.setOnlyMyTurn(act, v);
+                triggerReanalyze();
+            }
         });
 
-        // Display essentials
-        LinearLayout vis = addCard(act, body, pal, "DISPLAY");
+        TextView colLbl = new TextView(act);
+        colLbl.setText("Playing color (only change if auto ever mis-detects)");
+        colLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        colLbl.setTextColor(pal.sub);
+        colLbl.setPadding(0, dp(act, 8), 0, dp(act, 6));
+        gameCard.addView(colLbl);
+
+        addChipRow(act, gameCard, pal, new String[]{"auto", "white", "black"},
+                new String[]{"Auto", "White", "Black"}, ChessPrefs.playingColor(act), new ValueCb() {
+                    @Override public void onValue(String v) {
+                        ChessPrefs.setPlayingColor(act, v);
+                        if (arrowView != null) arrowView.invalidate();
+                        triggerReanalyze();
+                    }
+                });
+
+        // 3. APPEARANCE: clean & minimal (no white eval bar!)
+        LinearLayout vis = addCard(act, body, pal, "APPEARANCE");
         addChipRow(act, vis, pal, new String[]{"classic", "obsidian", "amoled"},
                 new String[]{"Chess", "Obsidian", "AMOLED"}, ChessPrefs.theme(act), new ValueCb() {
                     @Override public void onValue(String v) {
@@ -949,20 +1072,15 @@ public final class ChessOverlay {
                         showCustomizer(act);
                     }
                 });
-        addSwitchRow(act, vis, pal, "Arrows", ChessPrefs.showArrows(act), new BoolCb() {
+        addSwitchRow(act, vis, pal, "Move arrows", ChessPrefs.showArrows(act), new BoolCb() {
             @Override public void onValue(boolean v) { ChessPrefs.setShowArrows(act, v); refreshVisibility(); }
         });
-        addSwitchRow(act, vis, pal, "Threat arrow", ChessPrefs.showThreat(act), new BoolCb() {
-            @Override public void onValue(boolean v) { ChessPrefs.setShowThreat(act, v); refreshVisibility(); }
-        });
-        addSwitchRow(act, vis, pal, "Eval bar", ChessPrefs.showEvalBar(act), new BoolCb() {
-            @Override public void onValue(boolean v) { ChessPrefs.setShowEvalBar(act, v); refreshVisibility(); }
-        });
-        addSwitchRow(act, vis, pal, "Opening book", ChessPrefs.showOpening(act), new BoolCb() {
-            @Override public void onValue(boolean v) { ChessPrefs.setShowOpening(act, v); refreshVisibility(); }
-        });
-        addSwitchRow(act, vis, pal, "Move quality alerts", ChessPrefs.showMoveQuality(act), new BoolCb() {
-            @Override public void onValue(boolean v) { ChessPrefs.setShowMoveQuality(act, v); refreshVisibility(); }
+        addSwitchRow(act, vis, pal, "Opening & move badges", ChessPrefs.showOpening(act) || ChessPrefs.showMoveQuality(act), new BoolCb() {
+            @Override public void onValue(boolean v) {
+                ChessPrefs.setShowOpening(act, v);
+                ChessPrefs.setShowMoveQuality(act, v);
+                refreshVisibility();
+            }
         });
         addSwitchRow(act, vis, pal, "Keep screen awake", ChessPrefs.keepScreenOn(act), new BoolCb() {
             @Override public void onValue(boolean v) { ChessPrefs.setKeepScreenOn(act, v); refreshVisibility(); }
@@ -973,7 +1091,7 @@ public final class ChessOverlay {
         // Footer
         LinearLayout footer = new LinearLayout(act);
         footer.setOrientation(LinearLayout.HORIZONTAL);
-        footer.setPadding(0, dp(act, 10), 0, 0);
+        footer.setPadding(0, dp(act, 12), 0, 0);
 
         TextView fenBtn = footerBtn(act, "Copy FEN", pal.chip, pal.text);
         fenBtn.setOnClickListener(new View.OnClickListener() {
@@ -983,23 +1101,11 @@ public final class ChessOverlay {
 
         TextView pgnBtn = footerBtn(act, "Copy PGN", pal.chip, pal.text);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        plp.leftMargin = dp(act, 6);
+        plp.leftMargin = dp(act, 8);
         pgnBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { copyCurrentPgn(act); }
         });
         footer.addView(pgnBtn, plp);
-
-        TextView menuBtn = footerBtn(act, "Settings", pal.chip, pal.text);
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        mlp.leftMargin = dp(act, 8);
-        menuBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                if (holder[0] != null) holder[0].dismiss();
-                try { act.startActivity(new Intent(act, MenuActivity.class)); }
-                catch (android.content.ActivityNotFoundException e) { SettingsActivity.showAsDialog(act); }
-            }
-        });
-        footer.addView(menuBtn, mlp);
 
         TextView doneBtn = footerBtn(act, "Done", pal.accent, pal.accentText);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);

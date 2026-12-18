@@ -4,8 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
- * Live-customizable settings for the Jigar Morphe Chess suite.
- * Stored in SharedPreferences so every change applies immediately mid-game.
+ * Live-customizable settings for the Jigar Morphe Chess Stockfish 19 suite.
+ * Optimized defaults: Stockfish 19 standalone (MultiPV=1, Threads=4, Hash=128) with 3 clean tiers.
  */
 public final class ChessPrefs {
     private static final String PREF_NAME = "jigar_chess_stockfish";
@@ -16,6 +16,10 @@ public final class ChessPrefs {
     public static final String KEY_TCP_HOST = "tcp_host";
     public static final String KEY_TCP_PORT = "tcp_port";
     public static final String KEY_USE_ROOT = "use_root_exec";
+
+    public static final String KEY_POWER_TIER = "power_tier"; // good, best, beast
+    public static final String KEY_PLAYING_COLOR = "playing_color"; // auto, white, black
+    public static final String KEY_OPT_MIGRATED = "opt_migrated_v2";
 
     public static final String KEY_SEARCH_MODE = "search_mode"; // depth, movetime, infinite
     public static final String KEY_DEPTH = "depth";
@@ -56,6 +60,55 @@ public final class ChessPrefs {
         return c.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
     }
 
+    /** One-time upgrade so existing installs get optimal Stockfish 19 Beast settings & clean board. */
+    public static void ensureOptimizedDefaults(Context c) {
+        SharedPreferences p = prefs(c);
+        if (p.getBoolean(KEY_OPT_MIGRATED, false)) return;
+        p.edit()
+         .putBoolean(KEY_OPT_MIGRATED, true)
+         .putString(KEY_ENGINE_MODE, "auto")
+         .putBoolean(KEY_SHOW_EVAL_BAR, false)
+         .putString(KEY_PLAYING_COLOR, "auto")
+         .apply();
+        applyPowerTier(c, "beast");
+    }
+
+    public static String powerTier(Context c) {
+        return prefs(c).getString(KEY_POWER_TIER, "beast");
+    }
+
+    public static String powerTierLabel(Context c) {
+        String t = powerTier(c);
+        if ("good".equals(t)) return "Good (~0.4s)";
+        if ("best".equals(t)) return "Best (~1.2s)";
+        return "Beast (~2.5s)";
+    }
+
+    public static void applyPowerTier(Context c, String tier) {
+        int threads = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors() / 2));
+        SharedPreferences.Editor e = prefs(c).edit()
+                .putString(KEY_POWER_TIER, tier)
+                .putString(KEY_SEARCH_MODE, "movetime")
+                .putInt(KEY_MULTIPV, 1)
+                .putInt(KEY_THREADS, threads)
+                .putInt(KEY_HASH_MB, 128)
+                .putInt(KEY_SKILL_LEVEL, 20)
+                .putBoolean(KEY_LIMIT_STRENGTH, false);
+        if ("good".equals(tier)) {
+            e.putInt(KEY_MOVETIME_MS, 400).putInt(KEY_DEPTH, 16);
+        } else if ("best".equals(tier)) {
+            e.putInt(KEY_MOVETIME_MS, 1200).putInt(KEY_DEPTH, 20);
+        } else {
+            e.putString(KEY_POWER_TIER, "beast")
+             .putInt(KEY_MOVETIME_MS, 2500)
+             .putInt(KEY_DEPTH, 24);
+        }
+        e.apply();
+    }
+
+    public static String playingColor(Context c) { return prefs(c).getString(KEY_PLAYING_COLOR, "auto"); }
+    public static void setPlayingColor(Context c, String v) { prefs(c).edit().putString(KEY_PLAYING_COLOR, v).apply(); }
+
     public static boolean enabled(Context c) { return prefs(c).getBoolean(KEY_ENABLED, true); }
     public static void setEnabled(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_ENABLED, v).apply(); }
 
@@ -74,17 +127,17 @@ public final class ChessPrefs {
     public static boolean useRootExec(Context c) { return prefs(c).getBoolean(KEY_USE_ROOT, true); }
     public static void setUseRootExec(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_USE_ROOT, v).apply(); }
 
-    public static String searchMode(Context c) { return prefs(c).getString(KEY_SEARCH_MODE, "depth"); }
+    public static String searchMode(Context c) { return prefs(c).getString(KEY_SEARCH_MODE, "movetime"); }
     public static void setSearchMode(Context c, String v) { prefs(c).edit().putString(KEY_SEARCH_MODE, v).apply(); }
 
-    public static int depth(Context c) { return clamp(prefs(c).getInt(KEY_DEPTH, 16), 1, 30); }
+    public static int depth(Context c) { return clamp(prefs(c).getInt(KEY_DEPTH, 24), 1, 30); }
     public static void setDepth(Context c, int v) { prefs(c).edit().putInt(KEY_DEPTH, clamp(v, 1, 30)).apply(); }
 
-    public static int moveTimeMs(Context c) { return clamp(prefs(c).getInt(KEY_MOVETIME_MS, 1000), 100, 15000); }
-    public static void setMoveTimeMs(Context c, int v) { prefs(c).edit().putInt(KEY_MOVETIME_MS, clamp(v, 100, 15000)).apply(); }
+    public static int moveTimeMs(Context c) { return clamp(prefs(c).getInt(KEY_MOVETIME_MS, 2500), 150, 15000); }
+    public static void setMoveTimeMs(Context c, int v) { prefs(c).edit().putInt(KEY_MOVETIME_MS, clamp(v, 150, 15000)).apply(); }
 
     public static int threads(Context c) {
-        int def = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() - 1));
+        int def = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors() / 2));
         return clamp(prefs(c).getInt(KEY_THREADS, def), 1, 8);
     }
     public static void setThreads(Context c, int v) { prefs(c).edit().putInt(KEY_THREADS, clamp(v, 1, 8)).apply(); }
@@ -92,7 +145,7 @@ public final class ChessPrefs {
     public static int hashMb(Context c) { return clamp(prefs(c).getInt(KEY_HASH_MB, 128), 16, 512); }
     public static void setHashMb(Context c, int v) { prefs(c).edit().putInt(KEY_HASH_MB, clamp(v, 16, 512)).apply(); }
 
-    public static int multiPv(Context c) { return clamp(prefs(c).getInt(KEY_MULTIPV, 3), 1, 5); }
+    public static int multiPv(Context c) { return clamp(prefs(c).getInt(KEY_MULTIPV, 1), 1, 5); }
     public static void setMultiPv(Context c, int v) { prefs(c).edit().putInt(KEY_MULTIPV, clamp(v, 1, 5)).apply(); }
 
     public static int skillLevel(Context c) { return clamp(prefs(c).getInt(KEY_SKILL_LEVEL, 20), 0, 20); }
@@ -110,13 +163,13 @@ public final class ChessPrefs {
     public static boolean showArrows(Context c) { return prefs(c).getBoolean(KEY_SHOW_ARROWS, true); }
     public static void setShowArrows(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_SHOW_ARROWS, v).apply(); }
 
-    public static boolean showThreat(Context c) { return prefs(c).getBoolean(KEY_SHOW_THREAT, true); }
+    public static boolean showThreat(Context c) { return prefs(c).getBoolean(KEY_SHOW_THREAT, false); }
     public static void setShowThreat(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_SHOW_THREAT, v).apply(); }
 
-    public static boolean showEvalBar(Context c) { return prefs(c).getBoolean(KEY_SHOW_EVAL_BAR, true); }
+    public static boolean showEvalBar(Context c) { return prefs(c).getBoolean(KEY_SHOW_EVAL_BAR, false); }
     public static void setShowEvalBar(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_SHOW_EVAL_BAR, v).apply(); }
 
-    public static boolean showWdlBar(Context c) { return prefs(c).getBoolean(KEY_SHOW_WDL_BAR, true); }
+    public static boolean showWdlBar(Context c) { return prefs(c).getBoolean(KEY_SHOW_WDL_BAR, false); }
     public static void setShowWdlBar(Context c, boolean v) { prefs(c).edit().putBoolean(KEY_SHOW_WDL_BAR, v).apply(); }
 
     public static boolean showHud(Context c) { return prefs(c).getBoolean(KEY_SHOW_HUD, true); }
@@ -140,7 +193,7 @@ public final class ChessPrefs {
     public static int arrowOpacity(Context c) { return clamp(prefs(c).getInt(KEY_ARROW_OPACITY, 88), 20, 100); }
     public static void setArrowOpacity(Context c, int v) { prefs(c).edit().putInt(KEY_ARROW_OPACITY, clamp(v, 20, 100)).apply(); }
 
-    public static int arrowThickness(Context c) { return clamp(prefs(c).getInt(KEY_ARROW_THICKNESS, 12), 6, 24); }
+    public static int arrowThickness(Context c) { return clamp(prefs(c).getInt(KEY_ARROW_THICKNESS, 13), 6, 24); }
     public static void setArrowThickness(Context c, int v) { prefs(c).edit().putInt(KEY_ARROW_THICKNESS, clamp(v, 6, 24)).apply(); }
 
     public static boolean manualFlip(Context c) { return prefs(c).getBoolean(KEY_MANUAL_FLIP, false); }
@@ -168,53 +221,21 @@ public final class ChessPrefs {
     }
 
     public static void applyPreset(Context c, String preset) {
-        SharedPreferences.Editor e = prefs(c).edit();
-        if ("bullet".equals(preset)) {
-            e.putString(KEY_SEARCH_MODE, "movetime")
-             .putInt(KEY_MOVETIME_MS, 250)
-             .putInt(KEY_DEPTH, 12)
-             .putInt(KEY_MULTIPV, 1)
-             .putInt(KEY_THREADS, 4)
-             .putInt(KEY_HASH_MB, 64)
-             .putInt(KEY_SKILL_LEVEL, 20)
-             .putBoolean(KEY_LIMIT_STRENGTH, false);
-        } else if ("rapid".equals(preset)) {
-            e.putString(KEY_SEARCH_MODE, "depth")
-             .putInt(KEY_DEPTH, 16)
-             .putInt(KEY_MOVETIME_MS, 1000)
-             .putInt(KEY_MULTIPV, 3)
-             .putInt(KEY_THREADS, 4)
-             .putInt(KEY_HASH_MB, 128)
-             .putInt(KEY_SKILL_LEVEL, 20)
-             .putBoolean(KEY_LIMIT_STRENGTH, false);
-        } else if ("beast".equals(preset)) {
-            e.putString(KEY_SEARCH_MODE, "depth")
-             .putInt(KEY_DEPTH, 22)
-             .putInt(KEY_MOVETIME_MS, 3000)
-             .putInt(KEY_MULTIPV, 3)
-             .putInt(KEY_THREADS, 6)
-             .putInt(KEY_HASH_MB, 256)
-             .putInt(KEY_SKILL_LEVEL, 20)
-             .putBoolean(KEY_LIMIT_STRENGTH, false);
-        } else if ("human".equals(preset)) {
-            e.putString(KEY_SEARCH_MODE, "movetime")
-             .putInt(KEY_MOVETIME_MS, 800)
-             .putInt(KEY_MULTIPV, 3)
-             .putInt(KEY_SKILL_LEVEL, 12)
-             .putBoolean(KEY_LIMIT_STRENGTH, true)
-             .putInt(KEY_UCI_ELO, 1900);
-        }
-        e.apply();
+        if ("bullet".equals(preset) || "good".equals(preset)) applyPowerTier(c, "good");
+        else if ("rapid".equals(preset) || "best".equals(preset)) applyPowerTier(c, "best");
+        else applyPowerTier(c, "beast");
     }
 
     public static String bridgeCommand(Context c) {
         int port = tcpPort(c);
-        return "python3 -c \"import socket,subprocess,threading;"
+        return "python3 -c "import socket,subprocess,threading;"
                 + "s=socket.socket();s.setsockopt(1,2,1);s.bind(('127.0.0.1'," + port + "));s.listen(2);"
                 + "print('SF19 bridge on :" + port + "');"
-                + "\nwhile True:\n c,_=s.accept();p=subprocess.Popen(['stockfish'],stdin=-1,stdout=-1,bufsize=0);"
+                + "
+while True:
+ c,_=s.accept();p=subprocess.Popen(['stockfish'],stdin=-1,stdout=-1,bufsize=0);"
                 + "threading.Thread(target=lambda:[c.sendall(l) for l in iter(p.stdout.readline,b'')],daemon=True).start();"
-                + "[p.stdin.write(d) or p.stdin.flush() for d in iter(lambda:c.recv(4096),b'')];p.kill();c.close()\"";
+                + "[p.stdin.write(d) or p.stdin.flush() for d in iter(lambda:c.recv(4096),b'')];p.kill();c.close()"";
     }
 
     private static int clamp(int v, int lo, int hi) {

@@ -42,18 +42,37 @@ public final class ChessPages {
         Toast.makeText(context, "HUD position reset", Toast.LENGTH_SHORT).show();
     }
 
-    public static void applyPreset(Context context, String preset, String label) {
-        ChessPrefs.applyPreset(context, preset);
+    public static void cyclePowerTier(Context context) {
+        String[] order = {"good", "best", "beast"};
+        String cur = ChessPrefs.powerTier(context);
+        int idx = 0;
+        for (int i = 0; i < order.length; i++) if (order[i].equals(cur)) idx = i;
+        ChessPrefs.applyPowerTier(context, order[(idx + 1) % order.length]);
         ChessOverlay.triggerReanalyze();
-        Toast.makeText(context, label + " preset applied", Toast.LENGTH_SHORT).show();
+    }
+
+    public static String playingColorLabel(Context context) {
+        String c = ChessPrefs.playingColor(context);
+        if ("white".equals(c)) return "White (manual)";
+        if ("black".equals(c)) return "Black (manual)";
+        return "Auto";
+    }
+
+    public static void cyclePlayingColor(Context context) {
+        String[] order = {"auto", "white", "black"};
+        String cur = ChessPrefs.playingColor(context);
+        int idx = 0;
+        for (int i = 0; i < order.length; i++) if (order[i].equals(cur)) idx = i;
+        ChessPrefs.setPlayingColor(context, order[(idx + 1) % order.length]);
+        ChessOverlay.triggerReanalyze();
     }
 
     public static String backendLabel(Context context) {
         String mode = ChessPrefs.engineMode(context);
-        if ("native".equals(mode)) return "Native Stockfish binary";
+        if ("native".equals(mode)) return "Stockfish 19 (Inbuilt)";
         if ("tcp".equals(mode)) return "TCP Bridge (" + ChessPrefs.tcpHost(context) + ":" + ChessPrefs.tcpPort(context) + ")";
-        if ("builtin".equals(mode)) return "Built-in Jigar PeSTO Engine";
-        return "Auto (TCP -> Native -> Built-in)";
+        if ("builtin".equals(mode)) return "Built-in PeSTO Fallback";
+        return "Auto (Stockfish 19)";
     }
 
     public static void cycleBackend(Context context) {
@@ -65,22 +84,8 @@ public final class ChessPages {
         ChessOverlay.reconnectEngine();
     }
 
-    public static void cycleMultiPv(Context context) {
-        ChessPrefs.setMultiPv(context, (ChessPrefs.multiPv(context) % 5) + 1);
-        ChessOverlay.triggerReanalyze();
-    }
-
-    public static void cycleArrowStyle(Context context) {
-        String[] order = {"glow", "clean", "classic"};
-        String cur = ChessPrefs.arrowStyle(context);
-        int idx = 0;
-        for (int i = 0; i < order.length; i++) if (order[i].equals(cur)) idx = i;
-        ChessPrefs.setArrowStyle(context, order[(idx + 1) % order.length]);
-        ChessOverlay.refreshVisibility();
-    }
-
     public static void cycleTheme(Context context) {
-        String[] order = {"classic", "obsidian", "amoled", "midnight"};
+        String[] order = {"classic", "obsidian", "amoled"};
         String cur = ChessPrefs.theme(context);
         int idx = 0;
         for (int i = 0; i < order.length; i++) if (order[i].equals(cur)) idx = i;

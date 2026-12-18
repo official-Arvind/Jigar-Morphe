@@ -527,12 +527,12 @@ final class HostPages {
         return MenuInfo.on(context, flag);
     }
 
-    /** Chess.com: single clean, zero-bloat Stockfish HUD page inside Jigar Morphe. */
+    /** Chess.com: single clean, zero-bloat Stockfish 19 HUD page inside Jigar Morphe. */
     private static SettingsActivity.Page chessPage(final Context context) {
-        SettingsActivity.Page page = new SettingsActivity.Page("Stockfish HUD", IconDrawable.EXTENSION);
+        SettingsActivity.Page page = new SettingsActivity.Page("Stockfish 19", IconDrawable.EXTENSION);
         page.info("Engine", () -> app.jigar.extension.ChessOverlay.statusSummary(context));
         page.toggle("Enable HUD",
-                "Shows best-move arrows, eval bar, and compact floating readout on the board.",
+                "Shows Stockfish 19 best-move arrow and compact floating readout on the board.",
                 new SettingsActivity.Toggle() {
                     @Override public boolean get() { return app.jigar.extension.ChessPrefs.enabled(context); }
                     @Override public void set(boolean v) {
@@ -540,12 +540,21 @@ final class HostPages {
                         app.jigar.extension.ChessOverlay.triggerReanalyze();
                     }
                 });
-        page.shown("Backend", () -> app.jigar.extension.ChessPages.backendLabel(context),
-                () -> app.jigar.extension.ChessPages.cycleBackend(context), () -> true);
+        page.shown("Strength", () -> app.jigar.extension.ChessPrefs.powerTierLabel(context),
+                () -> app.jigar.extension.ChessPages.cyclePowerTier(context), () -> true);
+        page.toggle("Skip opponent's turn",
+                "Only calculate on your turn to save CPU and battery.",
+                new SettingsActivity.Toggle() {
+                    @Override public boolean get() { return app.jigar.extension.ChessPrefs.onlyMyTurn(context); }
+                    @Override public void set(boolean v) {
+                        app.jigar.extension.ChessPrefs.setOnlyMyTurn(context, v);
+                        app.jigar.extension.ChessOverlay.triggerReanalyze();
+                    }
+                });
+        page.shown("Playing color", () -> app.jigar.extension.ChessPages.playingColorLabel(context),
+                () -> app.jigar.extension.ChessPages.cyclePlayingColor(context), () -> true);
         page.shown("Theme", () -> app.jigar.extension.ChessPrefs.theme(context),
                 () -> app.jigar.extension.ChessPages.cycleTheme(context), () -> true);
-        page.shown("MultiPV", () -> app.jigar.extension.ChessPrefs.multiPv(context) + " arrows",
-                () -> app.jigar.extension.ChessPages.cycleMultiPv(context), () -> true);
         page.toggle("Keep screen awake", "Prevents display timeout while a board is open.",
                 new SettingsActivity.Toggle() {
                     @Override public boolean get() { return app.jigar.extension.ChessPrefs.keepScreenOn(context); }
@@ -554,12 +563,12 @@ final class HostPages {
                         app.jigar.extension.ChessOverlay.refreshVisibility();
                     }
                 });
-        page.act("Open Stockfish controls", "Depth, MultiPV, threads, skill, arrows & eval bar.",
+        page.act("Open Stockfish controls", "Good / Best / Beast presets, turn filter & appearance.",
                 () -> app.jigar.extension.ChessPages.openCustomizer(context));
         page.act("Copy FEN", "Copies the current board position FEN to clipboard.",
                 () -> app.jigar.extension.ChessPages.copyFen(context));
-        page.act("Copy Termux bridge command", "Links local Stockfish 19 over 127.0.0.1:5050.",
-                () -> app.jigar.extension.ChessPages.copyBridgeCommand(context));
+        page.act("Copy PGN", "Copies the tracked game moves as PGN to clipboard.",
+                () -> app.jigar.extension.ChessPages.copyPgn(context));
         page.act("Reset HUD position", "Moves the floating readout back to its default corner.",
                 () -> app.jigar.extension.ChessPages.resetHudPos(context));
         return page;

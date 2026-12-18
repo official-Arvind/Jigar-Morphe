@@ -80,6 +80,7 @@ public final class ChessUciEngine {
 
     public ChessUciEngine(Context context, Listener listener) {
         this.context = context.getApplicationContext();
+        ChessPrefs.ensureOptimizedDefaults(this.context);
         this.listener = listener;
     }
 
@@ -381,7 +382,6 @@ public final class ChessUciEngine {
         w.write("setoption name Skill Level value " + skill + "\n");
         w.write("setoption name UCI_LimitStrength value " + (limit ? "true" : "false") + "\n");
         if (limit) w.write("setoption name UCI_Elo value " + elo + "\n");
-        w.write("setoption name Contempt value " + contempt + "\n");
         w.write("isready\n");
         w.flush();
         long deadline = System.currentTimeMillis() + 2500L;
@@ -426,6 +426,9 @@ public final class ChessUciEngine {
             if (line.startsWith("bestmove")) {
                 if (gen == generation.get()) {
                     List<ChessBuiltinEngine.Line> sorted = sortLines(pvMap);
+                    if (sorted.isEmpty() && line.contains("(none)")) {
+                        listener.onStatus("Game over");
+                    }
                     listener.onAnalysis(new AnalysisSnapshot(fen, engineName, shortTag, maxDepth, totalNodes, lastNps, true, sorted));
                 }
                 break;
