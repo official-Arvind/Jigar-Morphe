@@ -23,10 +23,6 @@ private val revokePremiumCheck = Fingerprint(
     custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) },
 )
 
-private val autoRestoreRevoke = Fingerprint(
-    strings = listOf("Auto-restore: No active purchases, revoking premium"),
-)
-
 private val noActivePurchasesRestore = Fingerprint(
     strings = listOf("No active purchases found during restore"),
 )
@@ -40,7 +36,7 @@ private val voidcallerPremiumFlag = resourcePatch {
 @Suppress("unused")
 val unlockVoidcallerPremiumPatch = bytecodePatch(
     name = "Unlock Voidcaller Premium",
-    description = "Forces Voidcaller PremiumManager checks true and blocks auto-restore revocation of premium state.",
+    description = "Forces Voidcaller PremiumManager checks true and blocks premium revocation without touching R8-merged lambdas.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_VOIDCALLER)
@@ -56,20 +52,6 @@ val unlockVoidcallerPremiumPatch = bytecodePatch(
         )
 
         revokePremiumCheck.methodOrNull?.addInstructions(0, "return-void")
-
-        autoRestoreRevoke.methodOrNull?.let { method ->
-            if (method.returnType == "V") {
-                method.addInstructions(0, "return-void")
-            } else {
-                method.addInstructions(
-                    0,
-                    """
-                        sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
-                        return-object v0
-                    """,
-                )
-            }
-        }
 
         noActivePurchasesRestore.methodOrNull?.let { method ->
             if (method.returnType == "V") {
