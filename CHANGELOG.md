@@ -1,3 +1,10 @@
+## 1.10.4 (2026-12-18)
+
+### Fixes
+- **Voidcaller:** Drop jo.invoke Unit.INSTANCE hook causing MainViewModel crash.
+
+**92 patches for 16 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.10.3 (2026-12-18)
 
 ### Fixes

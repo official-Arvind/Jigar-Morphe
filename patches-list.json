@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.3",
+  "version": "1.10.4",
   "patches": [
     {
       "name": "AMOLED black (Splitwise)",
@@ -3739,7 +3739,7 @@
     },
     {
       "name": "Unlock Voidcaller Premium",
-      "description": "Forces Voidcaller PremiumManager checks true and blocks auto-restore revocation of premium state.",
+      "description": "Forces Voidcaller PremiumManager checks true and blocks premium revocation without touching R8-merged lambdas.",
       "default": true,
       "category": null,
       "dependencies": [
