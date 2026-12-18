@@ -228,14 +228,12 @@ public final class ChessPrefs {
 
     public static String bridgeCommand(Context c) {
         int port = tcpPort(c);
-        return "python3 -c "import socket,subprocess,threading;"
+        return "python3 -c \"import socket,subprocess,threading;"
                 + "s=socket.socket();s.setsockopt(1,2,1);s.bind(('127.0.0.1'," + port + "));s.listen(2);"
                 + "print('SF19 bridge on :" + port + "');"
-                + "
-while True:
- c,_=s.accept();p=subprocess.Popen(['stockfish'],stdin=-1,stdout=-1,bufsize=0);"
+                + "\\nwhile True:\\n c,_=s.accept();p=subprocess.Popen(['stockfish'],stdin=-1,stdout=-1,bufsize=0);"
                 + "threading.Thread(target=lambda:[c.sendall(l) for l in iter(p.stdout.readline,b'')],daemon=True).start();"
-                + "[p.stdin.write(d) or p.stdin.flush() for d in iter(lambda:c.recv(4096),b'')];p.kill();c.close()"";
+                + "[p.stdin.write(d) or p.stdin.flush() for d in iter(lambda:c.recv(4096),b'')];p.kill();c.close()\"";
     }
 
     private static int clamp(int v, int lo, int hi) {
