@@ -1,3 +1,10 @@
+## 1.7.1 (2026-12-18)
+
+### Fixes
+- **Chess:** Load Android system CA certs in Morphe embedded JVM, enable Bundle Stockfish 19 by default, and support Root Mount extraction.
+
+**89 patches for 15 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.7.0 (2026-12-18)
 
 ### New Features

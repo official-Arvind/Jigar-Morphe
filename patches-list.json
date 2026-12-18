@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "patches": [
     {
       "name": "AMOLED black (Splitwise)",
@@ -403,7 +403,7 @@
     {
       "name": "Bundle Stockfish 19 (Chess)",
       "description": "Downloads Stockfish 19 (arm64-v8a) at patch time into lib/arm64-v8a/libstockfish.so for standalone non-root use.",
-      "default": false,
+      "default": true,
       "category": null,
       "dependencies": [
         "BytecodePatch"
