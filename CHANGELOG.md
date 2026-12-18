@@ -1,3 +1,13 @@
+## 1.8.0 (2026-12-18)
+
+### New Features
+- **Chess:** Polish Stockfish 19 UI with Good/Best/Beast presets, remove left eval bar, add skip-opponent & color override.
+
+### Fixes
+- **Chess:** Fix string escaping in ChessPrefs.bridgeCommand.
+
+**89 patches for 15 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.7.1 (2026-12-18)
 
 ### Fixes

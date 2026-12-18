@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T11:30:05",
-  "description": "## 1.7.1 (2026-12-18)\n\n### Fixes\n- **Chess:** Load Android system CA certs in Morphe embedded JVM, enable Bundle Stockfish 19 by default, and support Root Mount extraction.\n\n**89 patches for 15 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
-  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.7.1/patches-1.7.1.mpp",
+  "created_at": "2026-12-18T12:16:31",
+  "description": "## 1.8.0 (2026-12-18)\n\n### New Features\n- **Chess:** Polish Stockfish 19 UI with Good/Best/Beast presets, remove left eval bar, add skip-opponent & color override.\n\n### Fixes\n- **Chess:** Fix string escaping in ChessPrefs.bridgeCommand.\n\n**89 patches for 15 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
+  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.8.0/patches-1.8.0.mpp",
   "signature_download_url": "",
-  "version": "1.7.1"
+  "version": "1.8.0"
 }
