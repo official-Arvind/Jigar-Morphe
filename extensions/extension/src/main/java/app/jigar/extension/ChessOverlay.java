@@ -847,7 +847,7 @@ public final class ChessOverlay {
     public static void showCustomizer(final Activity act) {
         ScrollView sv = new ScrollView(act);
         LinearLayout root = new LinearLayout(act);
-        root.setOrientation(VERTICAL);
+        root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(act, 18), dp(act, 14), dp(act, 18), dp(act, 18));
         root.setBackgroundColor(0xFF0E141B);
         sv.addView(root);
