@@ -5,6 +5,10 @@ import android.content.Context;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.net.InetSocketAddress;
@@ -171,23 +175,8 @@ public final class ChessUciEngine {
         String customPath = ChessPrefs.uciPath(context);
         boolean allowRoot = ChessPrefs.useRootExec(context);
 
-        if ("auto".equals(wantMode) || "tcp".equals(wantMode)) {
-            if (connectTcp(host, port)) {
-                connectedMode = wantMode;
-                backendTag = "SF-TCP";
-                return;
-            }
-        }
-
         if ("auto".equals(wantMode) || "native".equals(wantMode)) {
-            // 1. Check app-private standalone binary (filesDir/stockfish — zero Termux needed)
-            File privateBin = new File(context.getFilesDir(), "stockfish");
-            if (privateBin.exists() && privateBin.canExecute()
-                    && connectProcess(new String[]{privateBin.getAbsolutePath()}, "SF")) {
-                connectedMode = wantMode;
-                return;
-            }
-            // 2. Check nativeLibraryDir/libstockfish.so
+            // 1. Non-root & standard install: nativeLibraryDir/libstockfish.so (always executable)
             String nativeDir = context.getApplicationInfo().nativeLibraryDir;
             if (nativeDir != null) {
                 File bundled = new File(nativeDir, "libstockfish.so");
@@ -196,23 +185,84 @@ public final class ChessUciEngine {
                     return;
                 }
             }
-            // 2. Direct exec customPath (works if executable by app UID)
+            // 2. App-private binary (filesDir/stockfish — also auto-extracted from base.apk for Root Mount)
+            File privateBin = ensureExtractedStockfish();
+            if (privateBin != null && privateBin.exists()) {
+                if (privateBin.canExecute() && connectProcess(new String[]{privateBin.getAbsolutePath()}, "SF")) {
+                    connectedMode = wantMode;
+                    return;
+                }
+                if (allowRoot && connectProcess(new String[]{"su", "-c", privateBin.getAbsolutePath()}, "SF-ROOT")) {
+                    connectedMode = wantMode;
+                    return;
+                }
+            }
+            // 3. Direct or root exec customPath (e.g. Termux Stockfish 19)
             if (customPath != null && !customPath.isEmpty()) {
                 File bin = new File(customPath);
                 if (bin.exists() && bin.canExecute() && connectProcess(new String[]{customPath}, "SF")) {
                     connectedMode = wantMode;
                     return;
                 }
-                // 3. Root exec fallback (Termux Stockfish 19 on rooted phones!)
                 if (allowRoot && connectProcess(new String[]{"su", "-c", customPath}, "SF-ROOT")) {
                     connectedMode = wantMode;
                     return;
                 }
             }
         }
+
+        if ("auto".equals(wantMode) || "tcp".equals(wantMode)) {
+            if (connectTcp(host, port)) {
+                connectedMode = wantMode;
+                backendTag = "SF-TCP";
+                return;
+            }
+        }
+
         engineName = "Jigar Built-in";
         backendTag = "JIGAR";
         isUciConnected = false;
+    }
+
+    private File ensureExtractedStockfish() {
+        File out = new File(context.getFilesDir(), "stockfish");
+        if (out.exists() && out.length() > 100_000L) {
+            if (!out.canExecute()) out.setExecutable(true, false);
+            return out;
+        }
+        String apkPath = context.getApplicationInfo().sourceDir;
+        if (apkPath == null || apkPath.isEmpty()) return out;
+        ZipFile zf = null;
+        try {
+            zf = new ZipFile(apkPath);
+            ZipEntry entry = zf.getEntry("lib/arm64-v8a/libstockfish.so");
+            if (entry == null) return null;
+            File tmp = new File(context.getFilesDir(), "stockfish.part");
+            InputStream in = zf.getInputStream(entry);
+            FileOutputStream fos = new FileOutputStream(tmp);
+            try {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
+            } finally {
+                try { fos.close(); } catch (Throwable ignored) {}
+                try { in.close(); } catch (Throwable ignored) {}
+            }
+            tmp.setExecutable(true, false);
+            if (out.exists()) out.delete();
+            if (!tmp.renameTo(out)) {
+                tmp.delete();
+                return null;
+            }
+            out.setExecutable(true, false);
+            return out;
+        } catch (Throwable ignored) {
+            return null;
+        } finally {
+            if (zf != null) {
+                try { zf.close(); } catch (Throwable ignored) {}
+            }
+        }
     }
 
     private boolean connectTcp(String host, int port) {

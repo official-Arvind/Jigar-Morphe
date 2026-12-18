@@ -10,9 +10,17 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.KeyStore
 import java.security.MessageDigest
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
 import java.util.logging.Logger
 import java.util.zip.GZIPInputStream
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
 
 private const val STOCKFISH_URL =
     "https://github.com/official-Arvind/Jigar-Morphe/releases/download/stockfish-19-arm64/libstockfish-19-arm64.so.gz"
@@ -25,12 +33,15 @@ private const val EXPECTED_RAW_SHA256 =
  * Downloads Stockfish 19 (arm64-v8a) on demand at patch time, verifies SHA-256, caches it in the
  * temp directory, and writes lib/arm64-v8a/libstockfish.so so Chess runs full Stockfish 19 on
  * non-rooted phones with zero Termux setup while keeping the .mpp bundle tiny (~2 MB).
+ *
+ * Loads Android's system CA store (/apex/com.android.conscrypt/cacerts or /system/etc/security/cacerts)
+ * when Morphe Manager's stripped embedded JVM has no default cacerts file.
  */
 @Suppress("unused")
 val bundleStockfishPatch = resourcePatch(
     name = "Bundle Stockfish 19 (Chess)",
     description = "Downloads Stockfish 19 (arm64-v8a) at patch time into lib/arm64-v8a/libstockfish.so for standalone non-root use.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_CHESS)
     dependsOn(menuPatch)
@@ -75,7 +86,7 @@ val bundleStockfishPatch = resourcePatch(
         val tempRaw = File(cacheDir, "libstockfish-19-arm64.so.part")
         try {
             log.info("Chess: downloading Stockfish 19 (arm64-v8a, ~76 MB compressed)...")
-            downloadWithRedirects(STOCKFISH_URL, tempGz)
+            downloadWithRedirects(STOCKFISH_URL, tempGz, buildSslSocketFactory(log))
             val gzHash = sha256(tempGz)
             check(gzHash.equals(EXPECTED_GZ_SHA256, ignoreCase = true)) {
                 "Stockfish .gz SHA-256 mismatch: expected $EXPECTED_GZ_SHA256, got $gzHash"
@@ -92,12 +103,12 @@ val bundleStockfishPatch = resourcePatch(
             }
 
             if (cachedRaw.exists()) cachedRaw.delete()
-            check(tempRaw.renameTo(cachedRaw)) { "Failed to cache Stockfish binary at $cachedRaw" }
+            if (!tempRaw.renameTo(cachedRaw)) {
+                tempRaw.copyTo(cachedRaw, overwrite = true)
+            }
             cachedRaw.copyTo(target, overwrite = true)
             document("AndroidManifest.xml").use { it.addMenuFlag("app.jigar.menu.chessstockfish19") }
             log.info("Chess: downloaded and bundled Stockfish 19 (${cachedRaw.length()} bytes)")
-        } catch (error: Throwable) {
-            log.warning("Chess: could not bundle Stockfish 19 ($error). Built-in PeSTO / TCP / Termux engines still work.")
         } finally {
             tempGz.delete()
             tempRaw.delete()
@@ -105,13 +116,60 @@ val bundleStockfishPatch = resourcePatch(
     }
 }
 
-private fun downloadWithRedirects(urlString: String, outFile: File) {
+private fun buildSslSocketFactory(log: Logger): SSLSocketFactory? {
+    // Check if default JVM trust store already has CA certs (desktop / Termux JVM).
+    try {
+        val defaultTmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+        defaultTmf.init(null as KeyStore?)
+        val x509 = defaultTmf.trustManagers.filterIsInstance<X509TrustManager>().firstOrNull()
+        if (x509 != null && x509.acceptedIssuers.isNotEmpty()) {
+            return null
+        }
+    } catch (_: Throwable) {
+        // Morphe Manager's stripped embedded JVM has no cacerts; load Android's system CA directory.
+    }
+
+    val caDirs = listOf(
+        File("/apex/com.android.conscrypt/cacerts"),
+        File("/system/etc/security/cacerts"),
+    )
+    val dir = caDirs.firstOrNull { it.isDirectory && !it.listFiles().isNullOrEmpty() } ?: return null
+    return try {
+        val cf = CertificateFactory.getInstance("X.509")
+        val ks = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null, null) }
+        var loaded = 0
+        for (certFile in dir.listFiles().orEmpty()) {
+            if (!certFile.isFile) continue
+            try {
+                FileInputStream(certFile).buffered().use { fis ->
+                    val cert = cf.generateCertificate(fis) as? X509Certificate ?: return@use
+                    ks.setCertificateEntry("android_ca_${loaded++}", cert)
+                }
+            } catch (_: Throwable) {
+                // Skip unreadable or non-X509 entries.
+            }
+        }
+        if (loaded == 0) return null
+        val tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(ks) }
+        val ctx = SSLContext.getInstance("TLS").apply { init(null, tmf.trustManagers, null) }
+        log.info("Chess: loaded $loaded Android system CA certs from ${dir.absolutePath}")
+        ctx.socketFactory
+    } catch (error: Throwable) {
+        log.warning("Chess: failed loading Android system CAs from ${dir.absolutePath}: $error")
+        null
+    }
+}
+
+private fun downloadWithRedirects(urlString: String, outFile: File, sslFactory: SSLSocketFactory?) {
     var currentUrl = urlString
-    repeat(6) {
+    repeat(8) {
         val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+            if (this is HttpsURLConnection && sslFactory != null) {
+                sslSocketFactory = sslFactory
+            }
             instanceFollowRedirects = false
-            connectTimeout = 20_000
-            readTimeout = 120_000
+            connectTimeout = 25_000
+            readTimeout = 180_000
             setRequestProperty("User-Agent", "Jigar-Morphe-Patcher/1.0")
         }
         try {
