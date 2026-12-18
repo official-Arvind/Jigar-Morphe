@@ -144,6 +144,15 @@
       "menu": "More tab",
       "highlights": "🏏 🚫",
       "blurb": "Ads removed from every screen, scores load faster"
+    },
+    "com.chess": {
+      "name": "Chess",
+      "slug": "chess",
+      "category": "Games",
+      "file": "APKM",
+      "menu": "HUD gear · App shortcut",
+      "highlights": "♟️ ⚡ 🎨",
+      "blurb": "Live customizable Stockfish HUD with MultiPV arrows & eval bar"
     }
   }
 }

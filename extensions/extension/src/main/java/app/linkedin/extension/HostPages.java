@@ -29,6 +29,7 @@ final class HostPages {
         boolean imo = pkg.startsWith("com.imo.android.imoimhd");
         boolean chatgpt = pkg.startsWith("com.openai.chatgpt");
         boolean gboard = pkg.startsWith("com.google.android.inputmethod.latin");
+        boolean chess = pkg.startsWith("com.chess");
 
         if (on(context, "app.jigar.menu.premium")) pages.add(premium(splitwise, truecaller, docScanner, tasker));
         if (splitwise && on(context, "app.jigar.menu.amoled")) pages.add(appearance(context));
@@ -65,6 +66,7 @@ final class HostPages {
                 if (page != null) pages.add(page);
             }
         }
+        if (chess && on(context, "app.jigar.menu.chessstockfish")) pages.add(chessPage(context));
         if (on(context, "app.jigar.menu.gmscore")) pages.add(signIn(truecaller));
         if (on(context, "app.jigar.menu.clone")) pages.add(clone(context));
     }
@@ -514,5 +516,67 @@ final class HostPages {
 
     private static boolean on(Context context, String flag) {
         return MenuInfo.on(context, flag);
+    }
+
+    /** Chess.com: live customizable Stockfish HUD controls. */
+    private static SettingsActivity.Page chessPage(final Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Stockfish HUD", IconDrawable.WRENCH);
+        page.info("Active engine", () -> app.jigar.extension.ChessOverlay.statusSummary(context));
+        page.toggle("Enable live Stockfish HUD",
+                "Shows MultiPV arrows, eval bar, and draggable HUD directly on the chess board.",
+                new SettingsActivity.Toggle() {
+                    @Override public boolean get() { return app.jigar.extension.ChessPrefs.enabled(context); }
+                    @Override public void set(boolean v) {
+                        app.jigar.extension.ChessPrefs.setEnabled(context, v);
+                        app.jigar.extension.ChessOverlay.triggerReanalyze();
+                    }
+                });
+        page.shown("Engine backend", () -> app.jigar.extension.ChessPages.backendLabel(context),
+                () -> app.jigar.extension.ChessPages.cycleBackend(context), () -> true);
+        page.shown("MultiPV lines", () -> app.jigar.extension.ChessPrefs.multiPv(context) + " arrows",
+                () -> app.jigar.extension.ChessPages.cycleMultiPv(context), () -> true);
+        page.shown("Arrow style", () -> app.jigar.extension.ChessPrefs.arrowStyle(context),
+                () -> app.jigar.extension.ChessPages.cycleArrowStyle(context), () -> true);
+        page.shown("HUD theme", () -> app.jigar.extension.ChessPrefs.theme(context),
+                () -> app.jigar.extension.ChessPages.cycleTheme(context), () -> true);
+        page.act("Open full live customizer",
+                "Depth, Move Time, Threads, Hash, Skill Level, Elo limit, opacity, thickness & presets.",
+                () -> app.jigar.extension.ChessPages.openCustomizer(context));
+        page.act("Copy Termux Stockfish 19 bridge",
+                "Copies a one-line TCP bridge command to connect Stockfish 19 from Termux (root & non-root).",
+                () -> app.jigar.extension.ChessPages.copyBridgeCommand(context));
+        page.toggle("Show MultiPV arrows", "Draws color-coded ranked candidate move arrows.",
+                new SettingsActivity.Toggle() {
+                    @Override public boolean get() { return app.jigar.extension.ChessPrefs.showArrows(context); }
+                    @Override public void set(boolean v) {
+                        app.jigar.extension.ChessPrefs.setShowArrows(context, v);
+                        app.jigar.extension.ChessOverlay.refreshVisibility();
+                    }
+                });
+        page.toggle("Show opponent threat arrow", "Draws a dashed crimson arrow for the best reply.",
+                new SettingsActivity.Toggle() {
+                    @Override public boolean get() { return app.jigar.extension.ChessPrefs.showThreat(context); }
+                    @Override public void set(boolean v) {
+                        app.jigar.extension.ChessPrefs.setShowThreat(context, v);
+                        app.jigar.extension.ChessOverlay.refreshVisibility();
+                    }
+                });
+        page.toggle("Show vertical eval bar", "Live animated advantage bar on the left edge of the board.",
+                new SettingsActivity.Toggle() {
+                    @Override public boolean get() { return app.jigar.extension.ChessPrefs.showEvalBar(context); }
+                    @Override public void set(boolean v) {
+                        app.jigar.extension.ChessPrefs.setShowEvalBar(context, v);
+                        app.jigar.extension.ChessOverlay.refreshVisibility();
+                    }
+                });
+        page.toggle("Use root exec for Termux Stockfish", "Allows running /data/data/com.termux/files/usr/bin/stockfish via su -c.",
+                new SettingsActivity.Toggle() {
+                    @Override public boolean get() { return app.jigar.extension.ChessPrefs.useRootExec(context); }
+                    @Override public void set(boolean v) {
+                        app.jigar.extension.ChessPrefs.setUseRootExec(context, v);
+                        app.jigar.extension.ChessOverlay.reconnectEngine();
+                    }
+                });
+        return page;
     }
 }

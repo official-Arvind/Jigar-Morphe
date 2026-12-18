@@ -128,6 +128,8 @@ public final class MenuInfo {
             rows.add(new String[]{"Hide bottom bar tabs (Truecaller)", flag(flags, "app.jigar.menu.tctabs")});
             rows.add(new String[]{"Plain caller announcement (Truecaller)", flag(flags, "app.jigar.menu.plainannounce")});
             rows.add(new String[]{"GmsCore support (Truecaller)", flag(flags, "app.jigar.menu.gmscore")});
+        } else if (pkg.startsWith("com.chess")) {
+            rows.add(new String[]{"Live Stockfish HUD (Chess)", flag(flags, "app.jigar.menu.chessstockfish")});
         } else if (pkg.startsWith("com.cricbuzz")) {
             rows.add(new String[]{"Hide ads (Cricbuzz)", flag(flags, "app.jigar.menu.hideads")});
         } else if (pkg.startsWith("com.google.android.apps.photos")) {

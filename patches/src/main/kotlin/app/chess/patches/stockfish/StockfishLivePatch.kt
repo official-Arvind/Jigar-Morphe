@@ -1,0 +1,128 @@
+package app.chess.patches.stockfish
+
+import app.chess.patches.shared.Constants.COMPATIBILITY_CHESS
+import app.jigar.patches.universal.addMenuFlag
+import app.jigar.patches.universal.menuPatch
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
+
+private const val OVERLAY = "Lapp/jigar/extension/ChessOverlay;"
+
+private val stockfishFlag = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { it.addMenuFlag("app.jigar.menu.chessstockfish") }
+    }
+}
+
+/**
+ * Hooks both ChessBoardView implementations (v2 and legacy view) plus LiveGameV6Activity lifecycle so the
+ * inbuilt Stockfish HUD receives exact FEN updates instantaneously with zero OCR or overlay permissions.
+ */
+@Suppress("unused")
+val stockfishLivePatch = bytecodePatch(
+    name = "Live Stockfish HUD (Chess)",
+    description = "Adds a live, fully customizable Stockfish analysis HUD with MultiPV glowing arrows, eval bar, and TCP/native/built-in engine backends.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_CHESS)
+    dependsOn(menuPatch, stockfishFlag)
+
+    execute {
+        var hooked = 0
+
+        Fingerprint(
+            definingClass = "Lcom/chess/chessboard/v2/ChessBoardView;",
+            name = "setPosition",
+            returnType = "V",
+            parameters = listOf("Lcom/chess/chessboard/variants/e;"),
+        ).matchOrNull()?.method?.let { method ->
+            method.addInstructions(
+                0,
+                "invoke-static/range {p0 .. p1}, $OVERLAY->onBoardPositionV2(Landroid/view/View;Ljava/lang/Object;)V",
+            )
+            hooked++
+        }
+
+        Fingerprint(
+            definingClass = "Lcom/chess/chessboard/v2/ChessBoardView;",
+            name = "setBoardFlipped",
+            returnType = "V",
+            parameters = listOf("Z"),
+        ).matchOrNull()?.method?.let { method ->
+            method.addInstructions(
+                0,
+                "invoke-static/range {p0 .. p1}, $OVERLAY->onBoardFlipped(Landroid/view/View;Z)V",
+            )
+            hooked++
+        }
+
+        Fingerprint(
+            definingClass = "Lcom/chess/chessboard/view/ChessBoardView;",
+            name = "setPosition",
+            returnType = "V",
+            parameters = listOf("Lcom/chess/chessboard/vm/movesinput/z;"),
+        ).matchOrNull()?.method?.let { method ->
+            method.addInstructions(
+                0,
+                "invoke-static/range {p0 .. p1}, $OVERLAY->onBoardPositionV1(Landroid/view/View;Ljava/lang/Object;)V",
+            )
+            hooked++
+        }
+
+        Fingerprint(
+            definingClass = "Lcom/chess/chessboard/view/ChessBoardView;",
+            name = "setFlipBoard",
+            returnType = "V",
+            parameters = listOf("Z"),
+        ).matchOrNull()?.method?.let { method ->
+            method.addInstructions(
+                0,
+                "invoke-static/range {p0 .. p1}, $OVERLAY->onBoardFlipped(Landroid/view/View;Z)V",
+            )
+            hooked++
+        }
+
+        Fingerprint(
+            definingClass = "Lcom/chess/features/gameplayv6/LiveGameV6Activity;",
+            name = "onResume",
+            returnType = "V",
+            parameters = listOf(),
+        ).matchOrNull()?.method?.let { method ->
+            method.addInstructions(
+                0,
+                "invoke-static/range {p0 .. p0}, $OVERLAY->attachActivity(Landroid/app/Activity;)V",
+            )
+            hooked++
+        }
+
+        Fingerprint(
+            definingClass = "Lcom/chess/features/gameplayv6/LiveGameV6Activity;",
+            name = "onPause",
+            returnType = "V",
+            parameters = listOf(),
+        ).matchOrNull()?.method?.let { method ->
+            method.addInstructions(
+                0,
+                "invoke-static/range {p0 .. p0}, $OVERLAY->detachActivity(Landroid/app/Activity;)V",
+            )
+            hooked++
+        }
+
+        Fingerprint(
+            definingClass = "Lcom/chess/home/HomeActivity;",
+            name = "onResume",
+            returnType = "V",
+            parameters = listOf(),
+        ).matchOrNull()?.method?.let { method ->
+            method.addInstructions(
+                0,
+                "invoke-static/range {p0 .. p0}, $OVERLAY->ensureWarm(Landroid/app/Activity;)V",
+            )
+            hooked++
+        }
+
+        check(hooked > 0) { "Chess: no ChessBoardView or Activity hooks matched this build" }
+    }
+}
