@@ -1,3 +1,10 @@
+## 1.10.1 (2026-12-18)
+
+### Fixes
+- **Voidcaller:** Combine PairIP licensecheck bypass and installer spoof.
+
+**92 patches for 16 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.10.0 (2026-12-18)
 
 ### New Features
