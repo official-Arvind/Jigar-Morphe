@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "patches": [
     {
       "name": "AMOLED black (Splitwise)",
@@ -2261,6 +2261,36 @@
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Live Stockfish HUD (Chess)",
+      "description": "Adds a live, fully customizable Stockfish analysis HUD with MultiPV glowing arrows, eval bar, and TCP/native/built-in engine backends.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.chess",
+          "name": "Chess",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#7FA650",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.10.36-googleplay",
+              "versionCodes": null,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }

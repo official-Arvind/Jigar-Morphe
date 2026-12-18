@@ -1,3 +1,13 @@
+## 1.2.0 (2026-12-18)
+
+### New Features
+- **Chess:** Add live customizable Stockfish HUD patch and engine backends.
+
+### Fixes
+- **Chess:** Qualify LinearLayout.VERTICAL in showCustomizer.
+
+**88 patches for 15 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.1.2 (2026-12-17)
 
 ### Fixes
