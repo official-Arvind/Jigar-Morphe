@@ -187,6 +187,7 @@ public final class MenuInfo {
             rows.add(new String[]{"Unlock Tasker", flag(flags, "app.jigar.menu.premium")});
         } else if (pkg.startsWith("com.voidware.voidcaller")) {
             rows.add(new String[]{"Unlock Voidcaller Premium", flag(flags, "app.jigar.menu.vcpremium")});
+            rows.add(new String[]{"Bypass Voidcaller Play check", flag(flags, "app.jigar.menu.vcplaybypass")});
         } else if (pkg.startsWith("com.cv.docscanner")) {
             rows.add(new String[]{"Enable premium features (Doc Scanner)", flag(flags, "app.jigar.menu.premium")});
             rows.add(new String[]{"Hide ads (Doc Scanner)", flag(flags, "app.jigar.menu.hideads")});
