@@ -1,11 +1,11 @@
 <!-- HEADER_START -->
 # <img src="../../assets/icons/com.chess.png" width="36" height="36" align="top" alt=""> Chess
 
-![version](https://img.shields.io/badge/version-4.10.38--googleplay-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-1-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-HUD%20gear%20%C2%B7%20App%20shortcut-6e7681?style=for-the-badge&labelColor=0d1117)
+![version](https://img.shields.io/badge/version-4.10.36--googleplay-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-1-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-HUD%20gear%20%C2%B7%20App%20shortcut-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.chess`&nbsp;&nbsp;•&nbsp;&nbsp;[v1.5.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.5.0)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.chess`&nbsp;&nbsp;•&nbsp;&nbsp;[v1.6.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.6.0)
 
-**🎯 Supported versions:** `4.10.38-googleplay`, `4.10.36-googleplay`
+**🎯 Supported versions:** `4.10.38-googleplay` · `4.10.36-googleplay`
 <!-- HEADER_END -->
 
 ## Features

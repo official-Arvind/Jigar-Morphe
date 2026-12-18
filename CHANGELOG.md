@@ -1,3 +1,10 @@
+## 1.6.0 (2026-12-18)
+
+### New Features
+- **Chess:** Upgrade to 4.10.38-googleplay with opening book, move quality alerts, PGN export & standalone Stockfish backend.
+
+**88 patches for 15 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.5.0 (2026-12-18)
 
 ### New Features
