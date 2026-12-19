@@ -12,7 +12,7 @@
 
 | Feature | What you get |
 |---|---|
-| 💎 **Unlock Voidcaller Premium** | Forces `PremiumManager`'s static client-side premium check (`(Context)Z`) to return `true` for local Premium UI features. |
+| 💎 **Unlock Voidcaller Premium** | Forces `AppPreferences` premium status to `true` with `lifetime` tier and blocks `PremiumManager` revocation. |
 | 🧩 **Menu Integration** | Registers `Unlock Voidcaller Premium` status row (`app.jigar.menu.vcpremium`) in the Jigar Morphe menu. |
 
 > Note: Server-side AI summaries and cloud quotas (`voidcaller-vercel-api.vercel.app`) may still enforce backend authentication.

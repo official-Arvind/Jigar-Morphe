@@ -29,7 +29,22 @@ private val performLocalInstallerCheckFingerprint = Fingerprint(
 
 private val showErrorDialogFingerprint = Fingerprint(
     definingClass = "Lcom/pairip/licensecheck/LicenseActivity;",
-    custom = { method, _ -> method.name == "showErrorDialogAndCloseApp" || method.name == "showPaywallAndCloseApp" },
+    custom = { method, _ -> method.name == "showErrorDialog" },
+)
+
+private val showPaywallAndCloseAppFingerprint = Fingerprint(
+    definingClass = "Lcom/pairip/licensecheck/LicenseActivity;",
+    custom = { method, _ -> method.name == "showPaywallAndCloseApp" },
+)
+
+private val closeAppFingerprint = Fingerprint(
+    definingClass = "Lcom/pairip/licensecheck/LicenseActivity;",
+    custom = { method, _ -> method.name == "closeApp" },
+)
+
+private val exitAppFingerprint = Fingerprint(
+    definingClass = "Lcom/pairip/licensecheck/LicenseActivity;",
+    custom = { method, _ -> method.name == "exitApp" },
 )
 
 private val voidcallerPlayBypassFlag = resourcePatch {
@@ -54,6 +69,9 @@ val bypassVoidcallerPlayCheckPatch = bytecodePatch(
             checkLicenseFingerprint,
             performLocalInstallerCheckFingerprint,
             showErrorDialogFingerprint,
+            showPaywallAndCloseAppFingerprint,
+            closeAppFingerprint,
+            exitAppFingerprint,
         ).forEach { fp ->
             fp.methodOrNull?.let { method ->
                 when (method.returnType) {
@@ -96,7 +114,7 @@ val bypassVoidcallerPlayCheckPatch = bytecodePatch(
                         val next = method.getInstruction(i + 1)
                         if (next.opcode == Opcode.MOVE_RESULT_OBJECT && next is OneRegisterInstruction) {
                             val reg = next.registerA
-                            method.replaceInstruction(i + 1, "const-string v$reg, \"com.android.vending\"")
+                            method.replaceInstruction(i + 1, "const-string v$reg, "com.android.vending"")
                         }
                     }
                 }
