@@ -166,7 +166,7 @@ Use the exact version shown in the [Apps](#apps) table — only listed versions 
 Want to build the bundle yourself or contribute a patch? You need **JDK 21**, the Android SDK, and a GitHub token with `read:packages`:
 
 ```bash
-./gradlew :patches:buildAndroid
+./gradlew spotlessCheck :patches:buildAndroid
 ```
 
 Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for full architecture, testing, and PR guidelines.
@@ -201,5 +201,7 @@ Third-party credits and Morphe notices are listed in [`NOTICE`](NOTICE).
   Built and maintained by <b>Arvind Ji</b> (<a href="https://github.com/official-Arvind">@official-Arvind</a>) ·
   <a href="https://github.com/official-Arvind/Jigar-Morphe/issues">Issues</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="SECURITY.md">Security</a> ·
+  <a href="CODE_OF_CONDUCT.md">Code of Conduct</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>

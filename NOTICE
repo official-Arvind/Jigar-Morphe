@@ -104,6 +104,12 @@ Third-Party Credits
   https://github.com/MorpheApp/morphe-patches
   Morphe Patcher API, GmsCore support architecture, and build tooling.
 
+- Akash-Sriram / morphe-google-photos (GPL-3.0)
+  https://github.com/Akash-Sriram/morphe-google-photos
+  Google Photos dedup-breaker container logic adapted in
+  extensions/extension/src/main/java/app/jigar/extension/PhotosDedupBreaker.java
+  (original upstream attribution header preserved; listed in spotless/header-exempt.txt).
+
 - Stockfish (GPL-3.0)
   https://github.com/official-stockfish/Stockfish
   Optional on-demand chess engine binary (arm64-v8a) used by the Chess.com

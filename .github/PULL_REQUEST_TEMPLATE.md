@@ -11,6 +11,7 @@
 ## Verification
 
 - [ ] `python3 tools/audit.py` prints `audit: clean`
+- [ ] `./gradlew spotlessCheck` passes (copyright headers verified)
 - [ ] `./gradlew :patches:buildAndroid` compiles without errors
 - [ ] Validated with Morphe Desktop CLI (`list-patches` / `patch`)
 - [ ] Tested live on an Android device (specify Standard / Root Mount below)
@@ -19,5 +20,5 @@
 
 ## Code Origin & License
 
-- [ ] I wrote this contribution myself (or properly credited GPL-3.0 compatible sources in `NOTICE`)
+- [ ] I wrote this contribution myself (or properly credited GPL-3.0 compatible sources in `NOTICE` and `spotless/header-exempt.txt`)
 - [ ] I agree that this contribution is licensed under the **GNU General Public License v3.0** with the Additional Terms in [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)
