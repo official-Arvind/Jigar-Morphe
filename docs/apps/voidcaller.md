@@ -12,10 +12,11 @@
 
 | Feature | What you get |
 |---|---|
-| 💎 **Unlock Voidcaller Premium** | Forces `AppPreferences` premium status to `true` with `lifetime` tier and blocks `PremiumManager` revocation. |
-| 🧩 **Menu Integration** | Registers `Unlock Voidcaller Premium` status row (`app.jigar.menu.vcpremium`) in the Jigar Morphe menu. |
+| 💎 **Voidcaller Premium Unlocked** | Unlocks Lifetime Premium features across the app and keeps them active without resetting. |
+| 🛡️ **No Play Store Nag** | Lets the patched app run smoothly without Play Store installation checks blocking startup. |
+| 🧩 **Jigar Morphe Menu** | Check active patches and settings right from Voidcaller's settings menu. |
 
-> Note: Server-side AI summaries and cloud quotas (`voidcaller-vercel-api.vercel.app`) may still enforce backend authentication.
+> Note: Features that rely on Voidcaller's own cloud servers (such as server-side AI summaries or cloud quotas) may still require a server-side account.
 
 ## Patches
 
