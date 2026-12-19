@@ -114,7 +114,7 @@ val bypassVoidcallerPlayCheckPatch = bytecodePatch(
                         val next = method.getInstruction(i + 1)
                         if (next.opcode == Opcode.MOVE_RESULT_OBJECT && next is OneRegisterInstruction) {
                             val reg = next.registerA
-                            method.replaceInstruction(i + 1, "const-string v$reg, "com.android.vending"")
+                            method.replaceInstruction(i + 1, "const-string v$reg, \"com.android.vending\"")
                         }
                     }
                 }
