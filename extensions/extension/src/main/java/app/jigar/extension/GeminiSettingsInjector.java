@@ -247,15 +247,74 @@ public final class GeminiSettingsInjector {
         return false;
     }
 
-    private static void openSettings(Context context) {
+    private static void openSettings(final Context context) {
         try {
-            Intent intent = new Intent();
-            intent.setClassName(context.getPackageName(), "app.linkedin.extension.SettingsActivity");
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(intent);
-        } catch (Throwable error) {
-            JigarLog.note("gemini settings: failed to launch SettingsActivity: " + error);
+            // Try the native in-process dialog first so it always works on root-mounted APKs
+            // (where PackageManager serves the stock AndroidManifest.xml without MenuActivity).
+            showNativeToggleDialog(context);
+        } catch (Throwable dialogError) {
+            JigarLog.note("gemini settings: dialog failed, falling back to SettingsActivity: " + dialogError);
+            try {
+                Intent intent = new Intent();
+                intent.setClassName(context.getPackageName(), "app.linkedin.extension.SettingsActivity");
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(intent);
+            } catch (Throwable error) {
+                JigarLog.note("gemini settings: failed to launch SettingsActivity: " + error);
+            }
         }
+    }
+
+    private static void showNativeToggleDialog(final Context context) {
+        final String[] keys = new String[] {
+            GeminiFlags.GROUP_WEB,
+            GeminiFlags.GROUP_REGION,
+            GeminiFlags.GROUP_MEDIA,
+            GeminiFlags.GROUP_MODE_PICKER,
+            GeminiFlags.GROUP_CLEAN,
+        };
+        final String[] labels = new String[] {
+            "Web features (Canvas, Deep Research, Scheduled, Agent)",
+            "All-region unlock (Memory, Imports, Notebooks, Skills)",
+            "Media gen tools (Image, Video, Music, Audio Overview)",
+            "Mode picker (header & composer bar)",
+            "Hide disclaimers & upsells",
+        };
+        final boolean[] checked = new boolean[keys.length];
+        for (int i = 0; i < keys.length; i++) {
+            checked[i] = GeminiFlags.isGroupEnabled(keys[i]);
+        }
+
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(context);
+        builder.setTitle("Jigar Morphe · Gemini");
+        builder.setMultiChoiceItems(labels, checked,
+                new android.content.DialogInterface.OnMultiChoiceClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which, boolean isChecked) {
+                        checked[which] = isChecked;
+                        GeminiFlags.switchSet(keys[which], isChecked);
+                        try {
+                            JigarPrefs.store(context).edit().putBoolean(keys[which], isChecked).apply();
+                        } catch (Throwable ignored) {
+                            // Keep in-memory switch even if prefs helper signature differs.
+                        }
+                        JigarLog.debug("gemini settings: toggled " + keys[which] + " = " + isChecked);
+                    }
+                });
+        builder.setPositiveButton("Done", null);
+        builder.setNeutralButton("Reset all ON", new android.content.DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(android.content.DialogInterface dialog, int which) {
+                for (int i = 0; i < keys.length; i++) {
+                    GeminiFlags.switchSet(keys[i], true);
+                    try {
+                        JigarPrefs.store(context).edit().putBoolean(keys[i], true).apply();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        });
+        builder.show();
     }
 
     private static Field findField(Class<?> type, String name) {
