@@ -21,10 +21,25 @@
 
 package app.jigar.extension;
 
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
@@ -34,22 +49,19 @@ import java.util.List;
 
 /**
  * Injects a native AndroidX Preference row titled "Jigar Morphe" directly into Gemini's
- * real Settings screen (both SettingsItemsProvider PreferenceGroup and AceSettingsActivity),
- * inheriting the host app's Material You theme, typography, spacing, and ripple.
+ * real Settings screen (SettingsItemsProvider PreferenceGroup), inheriting the host app's
+ * Material You theme, typography, spacing, and ripple.
+ *
+ * Captures the live SettingsItemsProvider instance so the in-process dialog can launch
+ * genuinely hidden native Gemini screens (Debug Options, Labs, Remote Execution, Offline Mode,
+ * Gems Manager, Daily Brief) directly through the app's own router.
  */
 public final class GeminiSettingsInjector {
     private static final String PREF_KEY = "jigar_morphe_gemini_settings";
     private static final String PREF_TITLE = "Jigar Morphe";
-    private static final String PREF_SUMMARY = "Web features, all regions, media tools & clean UI";
+    private static final String PREF_SUMMARY = "Hidden screens & feature toggles";
 
-    private GeminiSettingsInjector() {
-    }
-
-    /**
-     * Called from Gemini's real SettingsItemsProvider with its live PreferenceGroup.
-     * Field/method names are resolved dynamically at patch time to stay R8-safe across builds.
-     */
-    /** Single-argument entry point using config set at patch time or defaults. */
+    private static volatile WeakReference<Object> sProviderRef = new WeakReference<>(null);
     private static volatile String sKeyField = "s";
     private static volatile String sClickField = "o";
     private static volatile String sPersistentField = "w";
@@ -57,6 +69,18 @@ public final class GeminiSettingsInjector {
     private static volatile String sSetTitleMethod = "L";
     private static volatile String sAddPrefMethod = "ac";
 
+    private GeminiSettingsInjector() {
+    }
+
+    /** Two-argument entry point capturing the live SettingsItemsProvider (`this`). */
+    public static void injectGroup(Object provider, Object group) {
+        if (provider != null) {
+            sProviderRef = new WeakReference<>(provider);
+        }
+        injectGroup(group);
+    }
+
+    /** Single-argument entry point using config set at patch time or defaults. */
     public static void injectGroup(Object group) {
         injectGroup(group, sKeyField, sClickField, sPersistentField, sSetKeyMethod, sSetTitleMethod, sAddPrefMethod);
     }
@@ -82,7 +106,7 @@ public final class GeminiSettingsInjector {
             String addPrefMethodName) {
         if (group == null) return;
         try {
-            Context context = extractContext(group);
+            final Context context = extractContext(group);
             if (context == null) {
                 JigarLog.note("gemini settings: could not resolve Context from PreferenceGroup");
                 return;
@@ -96,25 +120,20 @@ public final class GeminiSettingsInjector {
             Constructor<?> ctor = prefClass.getConstructor(Context.class);
             Object pref = ctor.newInstance(context);
 
-            // persistent = false
             Field persistentField = findField(prefClass, persistentFieldName);
             if (persistentField != null && persistentField.getType() == boolean.class) {
                 persistentField.setBoolean(pref, false);
             }
 
-            // key = PREF_KEY
             Method setKey = findMethod(prefClass, setKeyMethodName, String.class);
             if (setKey != null) setKey.invoke(pref, PREF_KEY);
 
-            // title = PREF_TITLE
             Method setTitle = findMethod(prefClass, setTitleMethodName, CharSequence.class);
             if (setTitle != null) setTitle.invoke(pref, PREF_TITLE);
 
-            // optional public summary setter if unobfuscated
             Method setSummary = findMethod(prefClass, "setSummary", CharSequence.class);
             if (setSummary != null) setSummary.invoke(pref, PREF_SUMMARY);
 
-            // click listener field (R8-obfuscated OnPreferenceClickListener interface)
             Field clickField = findField(prefClass, clickFieldName);
             if (clickField != null) {
                 Class<?> listenerType = clickField.getType();
@@ -141,7 +160,6 @@ public final class GeminiSettingsInjector {
                 }
             }
 
-            // group.addPreference(pref)
             Method addPref = findMethod(group.getClass(), addPrefMethodName, prefClass);
             if (addPref != null) {
                 addPref.invoke(group, pref);
@@ -249,8 +267,6 @@ public final class GeminiSettingsInjector {
 
     private static void openSettings(final Context context) {
         try {
-            // Try the native in-process dialog first so it always works on root-mounted APKs
-            // (where PackageManager serves the stock AndroidManifest.xml without MenuActivity).
             showNativeToggleDialog(context);
         } catch (Throwable dialogError) {
             JigarLog.note("gemini settings: dialog failed, falling back to SettingsActivity: " + dialogError);
@@ -265,6 +281,11 @@ public final class GeminiSettingsInjector {
         }
     }
 
+    private static int dp(Context context, int value) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, value, context.getResources().getDisplayMetrics()));
+    }
+
     private static void showNativeToggleDialog(final Context context) {
         final String[] keys = new String[] {
             GeminiFlags.GROUP_WEB,
@@ -274,37 +295,64 @@ public final class GeminiSettingsInjector {
             GeminiFlags.GROUP_CLEAN,
         };
         final String[] labels = new String[] {
-            "Web features (Canvas, Deep Research, Scheduled, Agent)",
-            "All-region unlock (Memory, Imports, Notebooks, Skills)",
-            "Media gen tools (Image, Video, Music, Audio Overview)",
-            "Mode picker (header & composer bar)",
+            "Web capability flags (Canvas, Deep Research, Agent)",
+            "All-region flags (Memory, Notebooks, Skills)",
+            "Media gen flags (Image, Video, Music)",
+            "Mode picker flags (header & composer bar)",
             "Hide disclaimers & upsells",
         };
-        final boolean[] checked = new boolean[keys.length];
+
+        ScrollView scroll = new ScrollView(context);
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int padH = dp(context, 20);
+        int padV = dp(context, 8);
+        root.setPadding(padH, padV, padH, padV);
+        scroll.addView(root);
+
+        final AlertDialog[] dialogHolder = new AlertDialog[1];
+
+        // Section 1: Genuinely hidden native Gemini screens
+        addSectionHeader(context, root, "HIDDEN SCREENS");
+        addHiddenScreenRow(context, root, dialogHolder, "Debug Options", "Internal DebugSettings screen", "u", -1);
+        addHiddenScreenRow(context, root, dialogHolder, "Gemini Labs", "Experimental LabsSettings screen", "M", -1);
+        addHiddenScreenRow(context, root, dialogHolder, "Remote Execution", "Hidden remote execution settings", "ae", -1);
+        addHiddenScreenRow(context, root, dialogHolder, "Offline Mode", "Hidden offline caching settings", "Y", -1);
+        addHiddenScreenRow(context, root, dialogHolder, "Gems Manager", "Manage custom Gems", null, 7);
+        addHiddenScreenRow(context, root, dialogHolder, "Daily Brief", "Hidden Daily Brief submenu", null, 13);
+
+        // Section 2: Live GeminiFlags groups
+        addSectionHeader(context, root, "CAPABILITY FLAGS");
+        final CheckBox[] boxes = new CheckBox[keys.length];
         for (int i = 0; i < keys.length; i++) {
-            checked[i] = GeminiFlags.isGroupEnabled(keys[i]);
+            final int idx = i;
+            CheckBox cb = new CheckBox(context);
+            cb.setText(labels[i]);
+            cb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            cb.setChecked(GeminiFlags.isGroupEnabled(keys[i]));
+            cb.setPadding(dp(context, 4), dp(context, 8), dp(context, 4), dp(context, 8));
+            cb.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    GeminiFlags.switchSet(keys[idx], isChecked);
+                    try {
+                        JigarPrefs.store(context).edit().putBoolean(keys[idx], isChecked).apply();
+                    } catch (Throwable ignored) {
+                    }
+                    JigarLog.debug("gemini settings: toggled " + keys[idx] + " = " + isChecked);
+                }
+            });
+            boxes[i] = cb;
+            root.addView(cb);
         }
 
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(context);
+        AlertDialog.Builder builder = new AlertDialog.Builder(context);
         builder.setTitle("Jigar Morphe · Gemini");
-        builder.setMultiChoiceItems(labels, checked,
-                new android.content.DialogInterface.OnMultiChoiceClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface dialog, int which, boolean isChecked) {
-                        checked[which] = isChecked;
-                        GeminiFlags.switchSet(keys[which], isChecked);
-                        try {
-                            JigarPrefs.store(context).edit().putBoolean(keys[which], isChecked).apply();
-                        } catch (Throwable ignored) {
-                            // Keep in-memory switch even if prefs helper signature differs.
-                        }
-                        JigarLog.debug("gemini settings: toggled " + keys[which] + " = " + isChecked);
-                    }
-                });
+        builder.setView(scroll);
         builder.setPositiveButton("Done", null);
-        builder.setNeutralButton("Reset all ON", new android.content.DialogInterface.OnClickListener() {
+        builder.setNeutralButton("Reset all ON", new DialogInterface.OnClickListener() {
             @Override
-            public void onClick(android.content.DialogInterface dialog, int which) {
+            public void onClick(DialogInterface dialog, int which) {
                 for (int i = 0; i < keys.length; i++) {
                     GeminiFlags.switchSet(keys[i], true);
                     try {
@@ -312,9 +360,164 @@ public final class GeminiSettingsInjector {
                     } catch (Throwable ignored) {
                     }
                 }
+                Toast.makeText(context, "All capability flags reset ON", Toast.LENGTH_SHORT).show();
             }
         });
-        builder.show();
+        AlertDialog dialog = builder.create();
+        dialogHolder[0] = dialog;
+        dialog.show();
+    }
+
+    private static void addSectionHeader(Context context, LinearLayout parent, String text) {
+        TextView tv = new TextView(context);
+        tv.setText(text);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        tv.setTypeface(tv.getTypeface(), Typeface.BOLD);
+        tv.setLetterSpacing(0.08f);
+        tv.setTextColor(Color.parseColor("#8AB4F8"));
+        tv.setPadding(0, dp(context, 12), 0, dp(context, 4));
+        parent.addView(tv);
+    }
+
+    private static void addHiddenScreenRow(
+            final Context context,
+            LinearLayout parent,
+            final AlertDialog[] dialogHolder,
+            final String title,
+            final String subtitle,
+            final String navMethod,
+            final int cknaCaseId) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(context, 4), dp(context, 10), dp(context, 4), dp(context, 10));
+        row.setClickable(true);
+        row.setFocusable(true);
+        TypedValue outValue = new TypedValue();
+        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)) {
+            row.setBackgroundResource(outValue.resourceId);
+        }
+
+        LinearLayout textCol = new LinearLayout(context);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams colParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        textCol.setLayoutParams(colParams);
+
+        TextView titleView = new TextView(context);
+        titleView.setText(title);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        titleView.setTypeface(titleView.getTypeface(), Typeface.BOLD);
+        textCol.addView(titleView);
+
+        TextView subView = new TextView(context);
+        subView.setText(subtitle);
+        subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        subView.setAlpha(0.72f);
+        textCol.addView(subView);
+
+        TextView chevron = new TextView(context);
+        chevron.setText("›");
+        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        chevron.setAlpha(0.6f);
+        chevron.setPadding(dp(context, 8), 0, 0, 0);
+
+        row.addView(textCol);
+        row.addView(chevron);
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (dialogHolder[0] != null) {
+                    try {
+                        dialogHolder[0].dismiss();
+                    } catch (Throwable ignored) {
+                    }
+                }
+                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                    @Override
+                    public void run() {
+                        launchHiddenScreen(context, title, navMethod, cknaCaseId);
+                    }
+                });
+            }
+        });
+        parent.addView(row);
+    }
+
+    private static void launchHiddenScreen(Context context, String label, String navMethod, int cknaCaseId) {
+        Object provider = sProviderRef.get();
+        if (provider == null) {
+            JigarLog.note("gemini hidden: provider missing for " + label);
+            Toast.makeText(context, "Reopen Gemini Settings and try again", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            if (navMethod != null) {
+                Object nav = findNavigator(provider);
+                if (nav == null) {
+                    JigarLog.note("gemini hidden: navigator not found for " + label);
+                    Toast.makeText(context, "Router unavailable for " + label, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                Method m = findNoArgMethod(nav.getClass(), navMethod);
+                if (m == null) {
+                    JigarLog.note("gemini hidden: method " + navMethod + "() not found on " + nav.getClass().getName());
+                    Toast.makeText(context, label + " method missing on this version", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                m.invoke(nav);
+                JigarLog.debug("gemini hidden: launched " + label + " via " + nav.getClass().getSimpleName() + "." + navMethod + "()");
+                return;
+            }
+            if (cknaCaseId >= 0) {
+                ClassLoader cl = provider.getClass().getClassLoader();
+                Class<?> cknaClass = Class.forName("ckna", false, cl);
+                Class<?> prefClass = Class.forName("androidx.preference.Preference", false, cl);
+                Constructor<?> cknaCtor = cknaClass.getDeclaredConstructor(provider.getClass(), int.class);
+                cknaCtor.setAccessible(true);
+                Object listener = cknaCtor.newInstance(provider, cknaCaseId);
+                Object dummyPref = prefClass.getConstructor(Context.class).newInstance(context);
+                Method aMethod = findMethod(cknaClass, "a", prefClass);
+                if (aMethod != null) {
+                    aMethod.invoke(listener, dummyPref);
+                    JigarLog.debug("gemini hidden: launched " + label + " via ckna case " + cknaCaseId);
+                } else {
+                    JigarLog.note("gemini hidden: ckna.a(Preference) not found for " + label);
+                    Toast.makeText(context, label + " handler missing", Toast.LENGTH_SHORT).show();
+                }
+            }
+        } catch (Throwable error) {
+            JigarLog.note("gemini hidden: failed to launch " + label + ": " + error);
+            Toast.makeText(context, label + " failed: " + error.getClass().getSimpleName(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static Object findNavigator(Object provider) {
+        Field gField = findField(provider.getClass(), "g");
+        if (gField != null) {
+            try {
+                Object val = gField.get(provider);
+                if (val != null && findNoArgMethod(val.getClass(), "M") != null && findNoArgMethod(val.getClass(), "u") != null) {
+                    return val;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        Class<?> cur = provider.getClass();
+        while (cur != null && cur != Object.class) {
+            for (Field f : cur.getDeclaredFields()) {
+                try {
+                    f.setAccessible(true);
+                    Object val = f.get(provider);
+                    if (val != null && findNoArgMethod(val.getClass(), "M") != null && findNoArgMethod(val.getClass(), "u") != null) {
+                        return val;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            cur = cur.getSuperclass();
+        }
+        return null;
     }
 
     private static Field findField(Class<?> type, String name) {

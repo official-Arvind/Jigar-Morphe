@@ -14,6 +14,7 @@ import app.jigar.patches.universal.menuPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -32,12 +33,12 @@ private const val GROUP_CLASS = "Landroidx/preference/PreferenceGroup;"
 
 /**
  * Adds a 100% native AndroidX Preference row titled "Jigar Morphe" directly inside Gemini's
- * real Settings screen (SettingsItemsProvider PreferenceGroup), using a single-argument
- * invoke-static so zero extra local registers are consumed.
+ * real Settings screen (SettingsItemsProvider PreferenceGroup), passing the live provider (`p0`)
+ * and group (`p1`) so the in-process dialog can launch hidden native screens with zero extra registers.
  */
 val geminiNativeSettingsPatch = bytecodePatch(
     name = "Native Jigar Morphe settings (Gemini)",
-    description = "Adds a native Jigar Morphe row inside Gemini Settings with live toggles for every unlocked feature group.",
+    description = "Adds a native Jigar Morphe row inside Gemini Settings with hidden screen launchers and live capability toggles.",
 ) {
     compatibleWith(Constants.COMPATIBILITY_GEMINI)
     dependsOn(menuPatch, menuFlagPatch("app.jigar.menu.geminisettings"))
@@ -93,8 +94,6 @@ val geminiNativeSettingsPatch = bytecodePatch(
             } ?: throw PatchException("Gemini: Preference click listener field not found")
 
             val mutable = mutableClassDefBy(def)
-            // 1-arg call: configure defaults inside <clinit> if present, or call 1-arg injectGroup(p1).
-            // Since p1 is already passed in, zero local registers are clobbered!
             val clinit = mutable.methods.firstOrNull { it.name == "<clinit>" && it.implementation != null }
             if (clinit != null && clinit.implementation!!.registerCount >= 6) {
                 clinit.addInstructions(
@@ -114,10 +113,17 @@ val geminiNativeSettingsPatch = bytecodePatch(
             val m = mutable.methods.first {
                 it.name == targetMethod.name && it.parameterTypes == targetMethod.parameterTypes
             }
-            m.addInstructions(
-                0,
-                "invoke-static {p1}, Lapp/jigar/extension/GeminiSettingsInjector;->injectGroup(Ljava/lang/Object;)V",
-            )
+            if (!AccessFlags.STATIC.isSet(m.accessFlags)) {
+                m.addInstructions(
+                    0,
+                    "invoke-static {p0, p1}, Lapp/jigar/extension/GeminiSettingsInjector;->injectGroup(Ljava/lang/Object;Ljava/lang/Object;)V",
+                )
+            } else {
+                m.addInstructions(
+                    0,
+                    "invoke-static {p1}, Lapp/jigar/extension/GeminiSettingsInjector;->injectGroup(Ljava/lang/Object;)V",
+                )
+            }
             injected++
         }
 
