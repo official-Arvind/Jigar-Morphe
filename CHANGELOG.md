@@ -1,3 +1,10 @@
+## 1.12.0 (2026-12-21)
+
+### New Features
+- **Gemini:** Unlock web, all-region, media tools & native settings.
+
+**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.11.0 (2026-12-20)
 
 ### New Features
