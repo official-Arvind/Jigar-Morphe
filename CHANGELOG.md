@@ -1,3 +1,10 @@
+## 1.13.0 (2026-12-21)
+
+### New Features
+- **Gemini:** Inject native Jigar Morphe row into real Gemini Settings.
+
+**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.12.1 (2026-12-21)
 
 ### Fixes
