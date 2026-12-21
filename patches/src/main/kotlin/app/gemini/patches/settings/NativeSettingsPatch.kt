@@ -14,9 +14,11 @@ import app.jigar.patches.universal.menuPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private fun Method.loadsString(text: String): Boolean =
@@ -24,9 +26,14 @@ private fun Method.loadsString(text: String): Boolean =
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == text
     } == true
 
+private const val BROWSER_PREF_ANCHOR = "SettingsItemsProvider: browser preference tap listener"
+private const val PREF_CLASS = "Landroidx/preference/Preference;"
+private const val GROUP_CLASS = "Landroidx/preference/PreferenceGroup;"
+
 /**
  * Adds a 100% native AndroidX Preference row titled "Jigar Morphe" directly inside Gemini's
- * own Settings screen, inheriting the app's exact Material You theme and typography.
+ * real Settings screen (SettingsItemsProvider PreferenceGroup), using a single-argument
+ * invoke-static so zero extra local registers are consumed.
  */
 val geminiNativeSettingsPatch = bytecodePatch(
     name = "Native Jigar Morphe settings (Gemini)",
@@ -36,40 +43,86 @@ val geminiNativeSettingsPatch = bytecodePatch(
     dependsOn(menuPatch, menuFlagPatch("app.jigar.menu.geminisettings"))
     execute {
         var injected = 0
+
         classDefForEach { def ->
             if (injected > 0) return@classDefForEach
-            val isAceSettingsPeer = def.methods.any { it.loadsString(Constants.SETTINGS_ANCHOR_URL) }
-            if (!isAceSettingsPeer) return@classDefForEach
-
-            val fragmentField = def.fields.firstOrNull { f ->
-                f.type.startsWith("L") && !f.type.startsWith("Ljava/") && !f.type.startsWith("Landroid/") &&
-                    def.methods.any { m ->
-                        m.parameterTypes == listOf("I") && m.returnType == "V" &&
-                            m.implementation?.instructions?.any { ins ->
-                                ((ins as? ReferenceInstruction)?.reference as? FieldReference)?.name == f.name
-                            } == true
-                    }
+            val targetMethod = def.methods.firstOrNull { m ->
+                m.parameterTypes.firstOrNull()?.toString() == GROUP_CLASS &&
+                    m.loadsString(BROWSER_PREF_ANCHOR) &&
+                    m.implementation != null
             } ?: return@classDefForEach
+
+            val insns = targetMethod.implementation!!.instructions.toList()
+            val setKeyMethod = insns.firstNotNullOfOrNull { ins ->
+                val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstNotNullOfOrNull null
+                if (ref.definingClass == PREF_CLASS && ref.parameterTypes == listOf("Ljava/lang/String;") && ref.returnType == "V") {
+                    ref.name
+                } else null
+            } ?: throw PatchException("Gemini: Preference.setKey not found")
+
+            val setTitleMethod = insns.firstNotNullOfOrNull { ins ->
+                val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstNotNullOfOrNull null
+                if (ref.definingClass == PREF_CLASS && ref.parameterTypes == listOf("Ljava/lang/CharSequence;") && ref.returnType == "V") {
+                    ref.name
+                } else null
+            } ?: throw PatchException("Gemini: Preference.setTitle not found")
+
+            val addPrefMethod = insns.firstNotNullOfOrNull { ins ->
+                val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstNotNullOfOrNull null
+                if (ref.definingClass == GROUP_CLASS && ref.parameterTypes == listOf(PREF_CLASS) && ref.returnType == "Z") {
+                    ref.name
+                } else null
+            } ?: throw PatchException("Gemini: PreferenceGroup.addPreference not found")
+
+            val keyField = insns.firstNotNullOfOrNull { ins ->
+                if (ins.opcode != Opcode.IGET_OBJECT) return@firstNotNullOfOrNull null
+                val ref = (ins as? ReferenceInstruction)?.reference as? FieldReference ?: return@firstNotNullOfOrNull null
+                if (ref.definingClass == PREF_CLASS && ref.type == "Ljava/lang/String;") ref.name else null
+            } ?: "s"
+
+            val persistentField = insns.firstNotNullOfOrNull { ins ->
+                if (ins.opcode != Opcode.IPUT_BOOLEAN) return@firstNotNullOfOrNull null
+                val ref = (ins as? ReferenceInstruction)?.reference as? FieldReference ?: return@firstNotNullOfOrNull null
+                if (ref.definingClass == PREF_CLASS && ref.type == "Z") ref.name else null
+            } ?: "w"
+
+            val clickField = insns.firstNotNullOfOrNull { ins ->
+                if (ins.opcode != Opcode.IPUT_OBJECT) return@firstNotNullOfOrNull null
+                val ref = (ins as? ReferenceInstruction)?.reference as? FieldReference ?: return@firstNotNullOfOrNull null
+                if (ref.definingClass == PREF_CLASS && ref.type != "Ljava/lang/String;") ref.name else null
+            } ?: throw PatchException("Gemini: Preference click listener field not found")
 
             val mutable = mutableClassDefBy(def)
-            val loadPrefsMethod = mutable.methods.firstOrNull {
-                it.parameterTypes == listOf("I") && it.returnType == "V" && it.implementation != null
-            } ?: return@classDefForEach
+            // 1-arg call: configure defaults inside <clinit> if present, or call 1-arg injectGroup(p1).
+            // Since p1 is already passed in, zero local registers are clobbered!
+            val clinit = mutable.methods.firstOrNull { it.name == "<clinit>" && it.implementation != null }
+            if (clinit != null && clinit.implementation!!.registerCount >= 6) {
+                clinit.addInstructions(
+                    0,
+                    """
+                        const-string v0, "$keyField"
+                        const-string v1, "$clickField"
+                        const-string v2, "$persistentField"
+                        const-string v3, "$setKeyMethod"
+                        const-string v4, "$setTitleMethod"
+                        const-string v5, "$addPrefMethod"
+                        invoke-static/range {v0 .. v5}, Lapp/jigar/extension/GeminiSettingsInjector;->configure(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+                    """.trimIndent(),
+                )
+            }
 
-            val instCount = loadPrefsMethod.implementation!!.instructions.count()
-            val insertIndex = (instCount - 1).coerceAtLeast(0)
-            loadPrefsMethod.addInstructions(
-                insertIndex,
-                """
-                    iget-object v0, p0, ${def.type}->${fragmentField.name}:${fragmentField.type}
-                    invoke-static {v0}, Lapp/jigar/extension/GeminiSettingsInjector;->inject(Ljava/lang/Object;)V
-                """.trimIndent(),
+            val m = mutable.methods.first {
+                it.name == targetMethod.name && it.parameterTypes == targetMethod.parameterTypes
+            }
+            m.addInstructions(
+                0,
+                "invoke-static {p1}, Lapp/jigar/extension/GeminiSettingsInjector;->injectGroup(Ljava/lang/Object;)V",
             )
             injected++
         }
 
         if (injected == 0) {
-            throw PatchException("Gemini: native settings peer not found")
+            throw PatchException("Gemini: real SettingsItemsProvider not found")
         }
     }
 }

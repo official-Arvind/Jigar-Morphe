@@ -26,14 +26,16 @@ import android.content.Intent;
 import android.view.View;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.List;
 
 /**
- * Injects a native AndroidX Preference row for "Jigar Morphe" directly into Gemini's Settings
- * screen, inheriting the host app's Material You theme, typography, spacing, and ripple without
- * adding any floating overlay or foreign button.
+ * Injects a native AndroidX Preference row titled "Jigar Morphe" directly into Gemini's
+ * real Settings screen (both SettingsItemsProvider PreferenceGroup and AceSettingsActivity),
+ * inheriting the host app's Material You theme, typography, spacing, and ripple.
  */
 public final class GeminiSettingsInjector {
     private static final String PREF_KEY = "jigar_morphe_gemini_settings";
@@ -43,6 +45,118 @@ public final class GeminiSettingsInjector {
     private GeminiSettingsInjector() {
     }
 
+    /**
+     * Called from Gemini's real SettingsItemsProvider with its live PreferenceGroup.
+     * Field/method names are resolved dynamically at patch time to stay R8-safe across builds.
+     */
+    /** Single-argument entry point using config set at patch time or defaults. */
+    private static volatile String sKeyField = "s";
+    private static volatile String sClickField = "o";
+    private static volatile String sPersistentField = "w";
+    private static volatile String sSetKeyMethod = "J";
+    private static volatile String sSetTitleMethod = "L";
+    private static volatile String sAddPrefMethod = "ac";
+
+    public static void injectGroup(Object group) {
+        injectGroup(group, sKeyField, sClickField, sPersistentField, sSetKeyMethod, sSetTitleMethod, sAddPrefMethod);
+    }
+
+    public static void configure(
+            String keyField, String clickField, String persistentField,
+            String setKeyMethod, String setTitleMethod, String addPrefMethod) {
+        if (keyField != null) sKeyField = keyField;
+        if (clickField != null) sClickField = clickField;
+        if (persistentField != null) sPersistentField = persistentField;
+        if (setKeyMethod != null) sSetKeyMethod = setKeyMethod;
+        if (setTitleMethod != null) sSetTitleMethod = setTitleMethod;
+        if (addPrefMethod != null) sAddPrefMethod = addPrefMethod;
+    }
+
+    public static void injectGroup(
+            Object group,
+            String keyFieldName,
+            String clickFieldName,
+            String persistentFieldName,
+            String setKeyMethodName,
+            String setTitleMethodName,
+            String addPrefMethodName) {
+        if (group == null) return;
+        try {
+            Context context = extractContext(group);
+            if (context == null) {
+                JigarLog.note("gemini settings: could not resolve Context from PreferenceGroup");
+                return;
+            }
+            if (hasRow(group, keyFieldName)) {
+                return;
+            }
+
+            ClassLoader cl = group.getClass().getClassLoader();
+            Class<?> prefClass = Class.forName("androidx.preference.Preference", false, cl);
+            Constructor<?> ctor = prefClass.getConstructor(Context.class);
+            Object pref = ctor.newInstance(context);
+
+            // persistent = false
+            Field persistentField = findField(prefClass, persistentFieldName);
+            if (persistentField != null && persistentField.getType() == boolean.class) {
+                persistentField.setBoolean(pref, false);
+            }
+
+            // key = PREF_KEY
+            Method setKey = findMethod(prefClass, setKeyMethodName, String.class);
+            if (setKey != null) setKey.invoke(pref, PREF_KEY);
+
+            // title = PREF_TITLE
+            Method setTitle = findMethod(prefClass, setTitleMethodName, CharSequence.class);
+            if (setTitle != null) setTitle.invoke(pref, PREF_TITLE);
+
+            // optional public summary setter if unobfuscated
+            Method setSummary = findMethod(prefClass, "setSummary", CharSequence.class);
+            if (setSummary != null) setSummary.invoke(pref, PREF_SUMMARY);
+
+            // click listener field (R8-obfuscated OnPreferenceClickListener interface)
+            Field clickField = findField(prefClass, clickFieldName);
+            if (clickField != null) {
+                Class<?> listenerType = clickField.getType();
+                if (listenerType.isInterface()) {
+                    Object listener = Proxy.newProxyInstance(
+                            cl,
+                            new Class<?>[]{listenerType},
+                            new InvocationHandler() {
+                                @Override
+                                public Object invoke(Object proxy, Method method, Object[] args) {
+                                    Class<?> ret = method.getReturnType();
+                                    if (ret == boolean.class) {
+                                        openSettings(context);
+                                        return Boolean.TRUE;
+                                    }
+                                    if (ret == Boolean.class) {
+                                        openSettings(context);
+                                        return Boolean.TRUE;
+                                    }
+                                    return null;
+                                }
+                            });
+                    clickField.set(pref, listener);
+                }
+            }
+
+            // group.addPreference(pref)
+            Method addPref = findMethod(group.getClass(), addPrefMethodName, prefClass);
+            if (addPref != null) {
+                addPref.invoke(group, pref);
+                JigarLog.debug("gemini settings: injected native Jigar Morphe row into Gemini Settings");
+            } else {
+                JigarLog.note("gemini settings: addPref method not found: " + addPrefMethodName);
+            }
+        } catch (Throwable error) {
+            JigarLog.note("gemini settings: injectGroup failed: " + error);
+        }
+    }
+
+    /**
+     * Fallback hook for AceSettingsActivity (Proactive Assistance sub-screen).
+     */
     public static void inject(Object fragment) {
         if (fragment == null) return;
         try {
@@ -50,52 +164,22 @@ public final class GeminiSettingsInjector {
             if (getScreen == null) return;
             Object screen = getScreen.invoke(fragment);
             if (screen == null) return;
-
             Method findPref = findMethod(screen.getClass(), "findPreference", CharSequence.class);
-            if (findPref != null && findPref.invoke(screen, PREF_KEY) != null) {
-                return;
-            }
-
+            if (findPref != null && findPref.invoke(screen, PREF_KEY) != null) return;
             Method getContext = findNoArgMethod(fragment.getClass(), "getContext");
             final Context context = getContext != null ? (Context) getContext.invoke(fragment) : null;
             if (context == null) return;
-
             Class<?> prefClass = Class.forName("androidx.preference.Preference", false,
                     fragment.getClass().getClassLoader());
-            Constructor<?> ctor = prefClass.getConstructor(Context.class);
-            Object pref = ctor.newInstance(context);
-
-            invoke(pref, "setKey", String.class, PREF_KEY);
-            invoke(pref, "setTitle", CharSequence.class, PREF_TITLE);
-            invoke(pref, "setSummary", CharSequence.class, PREF_SUMMARY);
-            invoke(pref, "setOrder", int.class, Integer.valueOf(0));
-            invoke(pref, "setPersistent", boolean.class, Boolean.FALSE);
-
-            Class<?> clickListenerClass = Class.forName(
-                    "androidx.preference.Preference$OnPreferenceClickListener", false,
-                    fragment.getClass().getClassLoader());
-            Object listener = Proxy.newProxyInstance(
-                    clickListenerClass.getClassLoader(),
-                    new Class<?>[]{clickListenerClass},
-                    new InvocationHandler() {
-                        @Override
-                        public Object invoke(Object proxy, Method method, Object[] args) {
-                            if ("onPreferenceClick".equals(method.getName())) {
-                                openSettings(context);
-                                return Boolean.TRUE;
-                            }
-                            return null;
-                        }
-                    });
-            invoke(pref, "setOnPreferenceClickListener", clickListenerClass, listener);
-
+            Object pref = prefClass.getConstructor(Context.class).newInstance(context);
+            Method setKey = findMethod(prefClass, "setKey", String.class);
+            if (setKey != null) setKey.invoke(pref, PREF_KEY);
+            Method setTitle = findMethod(prefClass, "setTitle", CharSequence.class);
+            if (setTitle != null) setTitle.invoke(pref, PREF_TITLE);
             Method addPref = findMethod(screen.getClass(), "addPreference", prefClass);
-            if (addPref != null) {
-                addPref.invoke(screen, pref);
-                JigarLog.debug("gemini settings: injected native Jigar Morphe preference row");
-            }
+            if (addPref != null) addPref.invoke(screen, pref);
         } catch (Throwable error) {
-            JigarLog.note("gemini settings: native row injection failed: " + error);
+            JigarLog.note("gemini settings: fragment inject failed: " + error);
         }
     }
 
@@ -110,6 +194,59 @@ public final class GeminiSettingsInjector {
         }
     }
 
+    private static Context extractContext(Object group) {
+        try {
+            Method m = findNoArgMethod(group.getClass(), "getContext");
+            if (m != null) {
+                Object c = m.invoke(group);
+                if (c instanceof Context) return (Context) c;
+            }
+        } catch (Throwable ignored) {
+        }
+        Class<?> cur = group.getClass();
+        while (cur != null && cur != Object.class) {
+            for (Field f : cur.getDeclaredFields()) {
+                if (Context.class.isAssignableFrom(f.getType())) {
+                    try {
+                        f.setAccessible(true);
+                        Object v = f.get(group);
+                        if (v instanceof Context) return (Context) v;
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            cur = cur.getSuperclass();
+        }
+        return null;
+    }
+
+    private static boolean hasRow(Object group, String keyFieldName) {
+        Class<?> cur = group.getClass();
+        while (cur != null && cur != Object.class) {
+            for (Field f : cur.getDeclaredFields()) {
+                if (List.class.isAssignableFrom(f.getType())) {
+                    try {
+                        f.setAccessible(true);
+                        Object listObj = f.get(group);
+                        if (listObj instanceof List) {
+                            for (Object item : (List<?>) listObj) {
+                                if (item == null) continue;
+                                Field kf = findField(item.getClass(), keyFieldName);
+                                if (kf != null) {
+                                    Object kv = kf.get(item);
+                                    if (PREF_KEY.equals(kv)) return true;
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            cur = cur.getSuperclass();
+        }
+        return false;
+    }
+
     private static void openSettings(Context context) {
         try {
             Intent intent = new Intent();
@@ -121,48 +258,47 @@ public final class GeminiSettingsInjector {
         }
     }
 
-    private static Method findNoArgMethod(Class<?> type, String name) {
-        try {
-            return type.getMethod(name);
-        } catch (Throwable ignored) {
-            Class<?> cur = type;
-            while (cur != null) {
-                try {
-                    Method m = cur.getDeclaredMethod(name);
-                    m.setAccessible(true);
-                    return m;
-                } catch (Throwable next) {
-                    cur = cur.getSuperclass();
-                }
+    private static Field findField(Class<?> type, String name) {
+        if (name == null || name.isEmpty()) return null;
+        Class<?> cur = type;
+        while (cur != null && cur != Object.class) {
+            try {
+                Field f = cur.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (Throwable next) {
+                cur = cur.getSuperclass();
             }
-            return null;
         }
+        return null;
+    }
+
+    private static Method findNoArgMethod(Class<?> type, String name) {
+        Class<?> cur = type;
+        while (cur != null && cur != Object.class) {
+            try {
+                Method m = cur.getDeclaredMethod(name);
+                m.setAccessible(true);
+                return m;
+            } catch (Throwable next) {
+                cur = cur.getSuperclass();
+            }
+        }
+        return null;
     }
 
     private static Method findMethod(Class<?> type, String name, Class<?> param) {
-        try {
-            return type.getMethod(name, param);
-        } catch (Throwable ignored) {
-            Class<?> cur = type;
-            while (cur != null) {
-                try {
-                    Method m = cur.getDeclaredMethod(name, param);
-                    m.setAccessible(true);
-                    return m;
-                } catch (Throwable next) {
-                    cur = cur.getSuperclass();
-                }
+        if (name == null || name.isEmpty()) return null;
+        Class<?> cur = type;
+        while (cur != null && cur != Object.class) {
+            try {
+                Method m = cur.getDeclaredMethod(name, param);
+                m.setAccessible(true);
+                return m;
+            } catch (Throwable next) {
+                cur = cur.getSuperclass();
             }
-            return null;
         }
-    }
-
-    private static void invoke(Object target, String name, Class<?> paramType, Object arg) {
-        try {
-            Method m = findMethod(target.getClass(), name, paramType);
-            if (m != null) m.invoke(target, arg);
-        } catch (Throwable error) {
-            JigarLog.note("gemini settings: invoke " + name + " failed: " + error);
-        }
+        return null;
     }
 }
