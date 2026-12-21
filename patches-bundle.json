@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T15:34:21",
-  "description": "## 1.13.0 (2026-12-21)\n\n### New Features\n- **Gemini:** Inject native Jigar Morphe row into real Gemini Settings.\n\n**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
-  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.13.0/patches-1.13.0.mpp",
+  "created_at": "2026-12-21T15:45:27",
+  "description": "## 1.13.1 (2026-12-21)\n\n### Fixes\n- **Gemini:** Open native in-app toggle dialog from Jigar Morphe row.\n\n**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
+  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.13.1/patches-1.13.1.mpp",
   "signature_download_url": "",
-  "version": "1.13.0"
+  "version": "1.13.1"
 }

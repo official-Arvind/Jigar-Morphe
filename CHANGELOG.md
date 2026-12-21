@@ -1,3 +1,10 @@
+## 1.13.1 (2026-12-21)
+
+### Fixes
+- **Gemini:** Open native in-app toggle dialog from Jigar Morphe row.
+
+**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.13.0 (2026-12-21)
 
 ### New Features
