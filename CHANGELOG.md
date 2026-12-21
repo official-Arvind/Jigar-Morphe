@@ -1,3 +1,10 @@
+## 1.12.1 (2026-12-21)
+
+### Fixes
+- **Gemini:** Avoid clobbering  register in zero-local capability helpers.
+
+**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.12.0 (2026-12-21)
 
 ### New Features

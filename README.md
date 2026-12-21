@@ -61,7 +61,7 @@
 </p>
 
 <!-- APPS_START -->
-> **[v1.12.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.12.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**18** apps&nbsp;&nbsp;•&nbsp;&nbsp;**99** patches
+> **[v1.12.1](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.12.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**18** apps&nbsp;&nbsp;•&nbsp;&nbsp;**99** patches
 
 ### Featured
 

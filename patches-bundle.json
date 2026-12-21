@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T15:02:18",
-  "description": "## 1.12.0 (2026-12-21)\n\n### New Features\n- **Gemini:** Unlock web, all-region, media tools & native settings.\n\n**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
-  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.12.0/patches-1.12.0.mpp",
+  "created_at": "2026-12-21T15:17:19",
+  "description": "## 1.12.1 (2026-12-21)\n\n### Fixes\n- **Gemini:** Avoid clobbering  register in zero-local capability helpers.\n\n**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
+  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.12.1/patches-1.12.1.mpp",
   "signature_download_url": "",
-  "version": "1.12.0"
+  "version": "1.12.1"
 }
