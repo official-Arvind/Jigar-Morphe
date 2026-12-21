@@ -266,6 +266,12 @@ public final class GeminiFlags {
         return PASS_THROUGH;
     }
 
+    public static boolean overrideOrContains(Enum<?> cap, Set<?> set) {
+        Boolean over = overrideBool(cap);
+        if (over != null) return over.booleanValue();
+        return set != null && set.contains(cap);
+    }
+
     public static Boolean overrideBool(Enum<?> cap) {
         int state = overrideState(cap);
         if (state == STATE_ENABLED) return Boolean.TRUE;
