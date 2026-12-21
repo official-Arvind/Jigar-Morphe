@@ -1,3 +1,10 @@
+## 1.14.0 (2026-12-21)
+
+### New Features
+- **Gemini:** Add hidden screen launchers inside native Jigar Morphe dialog.
+
+**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.13.1 (2026-12-21)
 
 ### Fixes
