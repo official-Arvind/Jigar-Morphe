@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 310" width="840" height="310" role="img" aria-label="Jigar Morphe visual preview: Gemini thinking levels and native settings alongside Chess.com Stockfish 19 HUD">
+  <defs>
+    <style>
+      .s { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif; }
+      .m { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Left panel: Gemini -->
+  <rect x="8" y="8" width="404" height="294" rx="14" fill="#ffffff" stroke="#d0d7de" stroke-width="1.2"/>
+  <text x="28" y="36" class="s" font-size="13" font-weight="600" fill="#1f2328">Gemini</text>
+  <text x="82" y="36" class="m" font-size="11" fill="#57606a">7 patches · native Settings + Chat/Task thinking</text>
+  <line x1="28" y1="48" x2="392" y2="48" stroke="#d8dee4" stroke-width="1"/>
+
+  <rect x="28" y="62" width="364" height="92" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="42" y="83" class="s" font-size="11" font-weight="600" fill="#57606a">THINKING LEVEL · NORMAL &amp; TASK MODE</text>
+  <rect x="42" y="96" width="62" height="26" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="73" y="113" text-anchor="middle" class="s" font-size="11" fill="#1f2328">Minimal</text>
+  <rect x="110" y="96" width="48" height="26" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="134" y="113" text-anchor="middle" class="s" font-size="11" fill="#1f2328">Low</text>
+  <rect x="164" y="96" width="64" height="26" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="196" y="113" text-anchor="middle" class="s" font-size="11" fill="#1f2328">Medium</text>
+  <rect x="234" y="96" width="52" height="26" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="260" y="113" text-anchor="middle" class="s" font-size="11" fill="#1f2328">High</text>
+  <rect x="292" y="96" width="84" height="26" rx="6" fill="#0969da"/>
+  <text x="334" y="113" text-anchor="middle" class="s" font-size="11" font-weight="600" fill="#ffffff">XHigh ✓</text>
+  <text x="42" y="142" class="m" font-size="10.5" fill="#57606a">ModePickerConfig &lt;init&gt; → wire rewrite (id=1..5)</text>
+
+  <rect x="28" y="166" width="364" height="118" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="42" y="187" class="s" font-size="11" font-weight="600" fill="#57606a">SETTINGS → JIGAR MORPHE</text>
+  <text x="42" y="210" class="s" font-size="12" fill="#1f2328">Gemini Labs</text>
+  <text x="378" y="210" text-anchor="end" class="m" font-size="11" fill="#0969da">LabsSettings ›</text>
+  <line x1="42" y1="219" x2="378" y2="219" stroke="#d8dee4"/>
+  <text x="42" y="237" class="s" font-size="12" fill="#1f2328">Remote Execution · Daily Brief · Gems</text>
+  <text x="378" y="237" text-anchor="end" class="m" font-size="11" fill="#0969da">Router ›</text>
+  <line x1="42" y1="246" x2="378" y2="246" stroke="#d8dee4"/>
+  <text x="42" y="264" class="s" font-size="12" fill="#1f2328">Debug Options · Add Custom MCP (Web)</text>
+  <text x="378" y="264" text-anchor="end" class="m" font-size="11" fill="#0969da">Direct ›</text>
+
+  <!-- Right panel: Chess.com Stockfish HUD -->
+  <rect x="428" y="8" width="404" height="294" rx="14" fill="#ffffff" stroke="#d0d7de" stroke-width="1.2"/>
+  <text x="448" y="36" class="s" font-size="13" font-weight="600" fill="#1f2328">Chess.com</text>
+  <text x="524" y="36" class="m" font-size="11" fill="#57606a">Live Stockfish 19 HUD · eval &amp; arrows</text>
+  <line x1="448" y1="48" x2="812" y2="48" stroke="#d8dee4" stroke-width="1"/>
+
+  <rect x="448" y="64" width="14" height="144" rx="4" fill="#d8dee4" stroke="#d0d7de"/>
+  <rect x="448" y="106" width="14" height="102" rx="4" fill="#1f2328"/>
+  <text x="455" y="222" text-anchor="middle" class="m" font-size="10" fill="#1a7f37">+2.4</text>
+
+  <g transform="translate(474, 64)">
+    <rect x="0" y="0" width="144" height="144" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+    <rect x="0" y="0" width="36" height="36" fill="#eaeef2"/><rect x="72" y="0" width="36" height="36" fill="#eaeef2"/>
+    <rect x="36" y="36" width="36" height="36" fill="#eaeef2"/><rect x="108" y="36" width="36" height="36" fill="#eaeef2"/>
+    <rect x="0" y="72" width="36" height="36" fill="#eaeef2"/><rect x="72" y="72" width="36" height="36" fill="#eaeef2"/>
+    <rect x="36" y="108" width="36" height="36" fill="#eaeef2"/><rect x="108" y="108" width="36" height="36" fill="#eaeef2"/>
+    <line x1="54" y1="124" x2="120" y2="58" stroke="#1a7f37" stroke-width="5" stroke-linecap="round"/>
+    <polygon points="126,52 112,56 122,66" fill="#1a7f37"/>
+    <line x1="18" y1="22" x2="86" y2="86" stroke="#cf222e" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round"/>
+  </g>
+
+  <rect x="632" y="64" width="180" height="144" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="646" y="86" class="s" font-size="11" font-weight="600" fill="#57606a">ENGINE OVERLAY</text>
+  <text x="646" y="110" class="m" font-size="12" fill="#1a7f37">Best: Nf6+</text>
+  <text x="646" y="130" class="m" font-size="11" fill="#1f2328">Depth 22 · 1.4M nps</text>
+  <text x="646" y="152" class="s" font-size="11" fill="#57606a">Sicilian · Najdorf</text>
+  <rect x="646" y="168" width="152" height="26" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="722" y="185" text-anchor="middle" class="s" font-size="11" fill="#1f2328">Copy PGN · Flip HUD</text>
+
+  <rect x="448" y="234" width="364" height="50" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="462" y="255" class="s" font-size="11.5" font-weight="600" fill="#1f2328">18 apps · 100 patches · 1 shared menu</text>
+  <text x="462" y="273" class="m" font-size="10.5" fill="#57606a">LinkedIn · ChatGPT · Gboard · Photos · Splitwise · Truecaller</text>
+</svg>
