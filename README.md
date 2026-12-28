@@ -11,7 +11,7 @@
 [![Downloads](https://img.shields.io/github/downloads/official-Arvind/Jigar-Morphe/total?style=for-the-badge&labelColor=0d1117&color=0ea5e9)](https://github.com/official-Arvind/Jigar-Morphe/releases)
 [![Stars](https://img.shields.io/github/stars/official-Arvind/Jigar-Morphe?style=for-the-badge&labelColor=0d1117&color=eab308)](https://github.com/official-Arvind/Jigar-Morphe/stargazers)
 <!-- BADGES_START -->
-[![apps](https://img.shields.io/badge/apps-18-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-99-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
+[![apps](https://img.shields.io/badge/apps-18-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-100-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
 <!-- BADGES_END -->
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0%20%2B%20NOTICE-22c55e?style=for-the-badge&labelColor=0d1117)](#license)
 
@@ -61,7 +61,7 @@
 </p>
 
 <!-- APPS_START -->
-> **[v1.14.1](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.14.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**18** apps&nbsp;&nbsp;•&nbsp;&nbsp;**99** patches
+> **[v1.15.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.15.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**18** apps&nbsp;&nbsp;•&nbsp;&nbsp;**100** patches
 
 ### Featured
 
