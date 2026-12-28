@@ -22,4 +22,12 @@ Unlock Gemini's web-only, region-gated, and creative features inside the Android
 | **Unlock mode picker (Gemini)** | Shows the model/mode picker in both the chat header and input bar on mobile. |  |
 <!-- PATCHES_END -->
 
+### Native Jigar Morphe Settings
+
+Open **Gemini → Account → Settings → Jigar Morphe** for direct in-process access to:
+
+- **Hidden native screens:** Debug Options, Gemini Labs, Remote Execution (`Tasks on Android`), Gems Manager, and Daily Brief.
+- **Web shortcut:** **Add Custom MCP (Web)** opens `https://gemini.google.com/apps` for adding custom MCP servers (the Android app currently ships no native `+` add-MCP UI).
+- **Live toggles:** Capability groups (`Web`, `All-region`, `Media gen`, `Mode picker`, `Disclaimers & upsells`, and `All thinking levels: Minimal → XHigh`).
+
 > **Note:** Features that require Google server-side account entitlements (such as paid quota or backend media rendering) still depend on Google's servers. Every client-gated UI entry point and regional restriction is unlocked locally.
