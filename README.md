@@ -28,7 +28,7 @@ Open-source Android app patches for [Morphe](https://morphe.software).
 ## Apps
 
 <!-- APPS_START -->
-> **[v1.15.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.15.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**18** apps&nbsp;&nbsp;•&nbsp;&nbsp;**100** patches
+> **[v1.15.1](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.15.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**18** apps&nbsp;&nbsp;•&nbsp;&nbsp;**100** patches
 
 ### Featured
 
