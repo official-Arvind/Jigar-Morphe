@@ -132,7 +132,7 @@ Run `python3 tools/audit.py` before opening a PR. See [CONTRIBUTING.md](CONTRIBU
 
 ## License
 
-[GPL-3.0](LICENSE) with Section 7 terms ([`NOTICE`](NOTICE)) — keep forks open-source under GPL-3.0, keep copyright/NOTICE intact, and don't rebrand as your own.
+[GPL-3.0](LICENSE) with Section 7 terms ([`NOTICE`](NOTICE)) — keep forks open-source under GPL-3.0, keep copyright/NOTICE intact, and don't rebrand as your own. Based in part on modified code from Loki Patches by Lokesh Sparrow (see [`NOTICE`](NOTICE)).
 
 Provided as is for personal use. No APKs are hosted here. Not affiliated with Google, Morphe, or any app developer.
 
